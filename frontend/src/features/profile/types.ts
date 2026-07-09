@@ -57,9 +57,10 @@ export interface ProfileDraft {
   goal?: Goal
   weekly_pace_kg?: string
   weight_unit?: WeightUnit
-  water_goal_ml?: number
-  diet?: Diet
-  meals_per_day?: number
-  sleep_goal_hours?: string
-  has_sleep_tracker?: boolean
+  // Los opcionales aceptan null / '' para poder limpiarlos desde ajustes.
+  water_goal_ml?: number | null
+  diet?: Diet | ''
+  meals_per_day?: number | null
+  sleep_goal_hours?: string | null
+  has_sleep_tracker?: boolean | null
 }

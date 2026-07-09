@@ -6,11 +6,11 @@ import {
   Egg,
   Flame,
   Info,
-  LogOut,
   type LucideIcon,
   Moon,
   Salad,
   Scale,
+  Settings,
   Sprout,
   Target,
   Trophy,
@@ -18,7 +18,7 @@ import {
   Watch,
   Wheat,
 } from 'lucide-react'
-import { Navigate } from 'react-router-dom'
+import { Link, Navigate } from 'react-router-dom'
 import { Logo } from '@/components/Logo'
 import { ThemeToggle } from '@/components/ThemeToggle'
 import { useProfile } from '@/features/profile/api'
@@ -39,7 +39,6 @@ const round1 = (n: number) => Math.round(n * 10) / 10
 export function DashboardPage() {
   const { data: profile, isLoading } = useProfile()
   const user = useAuthStore((s) => s.user)
-  const logout = useAuthStore((s) => s.logout)
 
   if (isLoading || !profile) return <Loader />
   if (!profile.is_complete || !profile.metrics) return <Navigate to="/onboarding" replace />
@@ -53,13 +52,13 @@ export function DashboardPage() {
         <Logo />
         <div className="flex items-center gap-2">
           <ThemeToggle />
-          <button
-            onClick={logout}
-            aria-label="Cerrar sesión"
+          <Link
+            to="/ajustes"
+            aria-label="Ajustes"
             className="grid h-10 w-10 place-items-center rounded-full border border-line bg-surface text-muted shadow-soft transition duration-200 ease-out-expo hover:text-ink active:scale-[0.94]"
           >
-            <LogOut size={18} strokeWidth={2} />
-          </button>
+            <Settings size={18} strokeWidth={2} />
+          </Link>
         </div>
       </header>
 

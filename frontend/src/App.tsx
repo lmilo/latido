@@ -3,6 +3,7 @@ import { ProtectedRoute } from '@/components/ProtectedRoute'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { RegisterPage } from '@/features/auth/RegisterPage'
 import { OnboardingPage } from '@/features/onboarding/OnboardingPage'
+import { SettingsPage } from '@/features/settings/SettingsPage'
 import { DashboardPage } from '@/pages/DashboardPage'
 import { useAuthStore } from '@/stores/auth'
 
@@ -24,6 +25,14 @@ export function App() {
         element={
           <ProtectedRoute>
             <OnboardingPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/ajustes"
+        element={
+          <ProtectedRoute>
+            <SettingsPage />
           </ProtectedRoute>
         }
       />
