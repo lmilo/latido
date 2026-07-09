@@ -33,7 +33,7 @@ export function RegisterPage() {
       footer={
         <>
           ¿Ya tienes cuenta?{' '}
-          <Link to="/login" className="font-medium text-brand-600 hover:underline">
+          <Link to="/login" className="font-semibold text-brand-strong hover:underline">
             Ingresa
           </Link>
         </>
@@ -69,7 +69,10 @@ export function RegisterPage() {
         />
 
         {mutation.isError && (
-          <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">
+          <p
+            className="rounded-xl bg-terracotta/10 px-3 py-2 text-sm font-medium text-terracotta"
+            role="alert"
+          >
             {parseAuthError(mutation.error)}
           </p>
         )}

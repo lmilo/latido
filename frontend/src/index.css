@@ -2,8 +2,39 @@
 @tailwind components;
 @tailwind utilities;
 
+/* === Tokens de color (RGB en canales para soportar opacidad de Tailwind) === */
 :root {
+  --c-bg: 246 244 236; /* crema cálido */
+  --c-surface: 255 253 247;
+  --c-surface-2: 238 234 221;
+  --c-ink: 31 42 34; /* verde-tinta profundo */
+  --c-muted: 85 101 90;
+  --c-border: 226 219 202;
+  --c-brand: 31 146 87; /* verde bosque vibrante */
+  --c-brand-strong: 21 112 63;
+  --c-brand-soft: 224 238 227;
+  --c-on-brand: 255 255 255;
+  --c-terracotta: 196 105 74;
+  --c-olive: 126 139 79;
+  --c-honey: 214 150 60;
   color-scheme: light;
+}
+
+.dark {
+  --c-bg: 18 24 21; /* verde-carbón */
+  --c-surface: 27 36 32;
+  --c-surface-2: 38 49 43;
+  --c-ink: 236 234 224; /* crema claro */
+  --c-muted: 157 169 158;
+  --c-border: 46 58 51;
+  --c-brand: 86 206 138; /* menta bosque */
+  --c-brand-strong: 86 206 138;
+  --c-brand-soft: 30 51 40;
+  --c-on-brand: 14 21 18;
+  --c-terracotta: 224 138 107;
+  --c-olive: 166 179 116;
+  --c-honey: 226 170 90;
+  color-scheme: dark;
 }
 
 html,
@@ -13,10 +44,54 @@ body,
 }
 
 body {
-  @apply bg-slate-50 text-slate-900 antialiased;
+  @apply bg-bg text-ink antialiased;
+  font-feature-settings: 'ss01';
 }
 
+/* Grano sutil: textura orgánica que quita la sensación "plana/blanca". */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.035;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.dark body::before {
+  opacity: 0.05;
+}
+
+#root {
+  position: relative;
+  z-index: 1;
+}
+
+@layer components {
+  /* Fraunces con eje óptico y "soft" para un carácter orgánico. */
+  .display {
+    font-family: 'Fraunces Variable', ui-serif, Georgia, serif;
+    font-variation-settings: 'opsz' 40, 'SOFT' 40, 'wght' 500;
+    letter-spacing: -0.015em;
+  }
+}
+
+/* === Movimiento === */
 @keyframes step-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.animate-step {
+  animation: step-in 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes rise {
   from {
     opacity: 0;
     transform: translateY(8px);
@@ -26,13 +101,13 @@ body {
     transform: translateY(0);
   }
 }
-
-.animate-step {
-  animation: step-in 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+.animate-rise {
+  animation: rise 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-step {
+  .animate-step,
+  .animate-rise {
     animation: none;
   }
 }

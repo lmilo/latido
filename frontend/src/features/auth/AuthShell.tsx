@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react'
+import { Logo } from '@/components/Logo'
+import { ThemeToggle } from '@/components/ThemeToggle'
 
 interface Props {
   title: string
@@ -9,21 +11,32 @@ interface Props {
 
 export function AuthShell({ title, subtitle, children, footer }: Props) {
   return (
-    <div className="flex min-h-full items-center justify-center px-4 py-12">
-      <div className="w-full max-w-sm">
-        <div className="mb-8 text-center">
-          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-500 text-xl font-bold text-white shadow-sm">
-            S
-          </div>
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">{title}</h1>
-          <p className="mt-1 text-sm text-slate-500">{subtitle}</p>
+    <div className="relative flex min-h-full items-center justify-center overflow-hidden px-4 py-12">
+      {/* Formas orgánicas de fondo: profundidad y calidez, sin ruido visual. */}
+      <div aria-hidden className="pointer-events-none absolute inset-0">
+        <div className="absolute -left-24 -top-24 h-72 w-72 rounded-full bg-brand/20 blur-3xl" />
+        <div className="absolute -bottom-32 -right-16 h-80 w-80 rounded-full bg-olive/20 blur-3xl" />
+        <div className="absolute right-1/4 top-1/3 h-40 w-40 rounded-full bg-terracotta/10 blur-3xl" />
+      </div>
+
+      <div className="absolute right-4 top-4">
+        <ThemeToggle />
+      </div>
+
+      <div className="relative w-full max-w-sm">
+        <div className="mb-8 flex flex-col items-center text-center">
+          <Logo />
+          <h1 className="display mt-7 text-[1.75rem] font-semibold leading-tight text-ink">
+            {title}
+          </h1>
+          <p className="mt-1.5 text-sm text-muted">{subtitle}</p>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <div className="rounded-4xl border border-line bg-surface p-6 shadow-lift">
           {children}
         </div>
 
-        <p className="mt-6 text-center text-sm text-slate-500">{footer}</p>
+        <p className="mt-6 text-center text-sm text-muted">{footer}</p>
       </div>
     </div>
   )
@@ -35,9 +48,9 @@ export function Field({
 }: { label: string } & React.InputHTMLAttributes<HTMLInputElement>) {
   return (
     <label className="block">
-      <span className="mb-1.5 block text-sm font-medium text-slate-700">{label}</span>
+      <span className="mb-1.5 block text-sm font-medium text-ink">{label}</span>
       <input
-        className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-slate-900 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 disabled:opacity-60"
+        className="w-full rounded-xl border border-line bg-surface-2/60 px-3.5 py-2.5 text-ink shadow-sm outline-none transition duration-200 ease-out-expo placeholder:text-muted/60 focus:border-brand focus:bg-surface focus:ring-4 focus:ring-brand/15 disabled:opacity-60"
         {...props}
       />
     </label>
@@ -49,7 +62,7 @@ export function SubmitButton({ loading, children }: { loading: boolean; children
     <button
       type="submit"
       disabled={loading}
-      className="w-full rounded-lg bg-brand-500 px-4 py-2.5 font-medium text-white shadow-sm transition hover:bg-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-500/40 disabled:cursor-not-allowed disabled:opacity-60"
+      className="w-full rounded-xl bg-brand-strong px-4 py-2.5 font-semibold text-on-brand shadow-soft transition duration-200 ease-out-expo hover:brightness-[1.06] focus:outline-none focus:ring-4 focus:ring-brand/25 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
     >
       {loading ? 'Un momento…' : children}
     </button>

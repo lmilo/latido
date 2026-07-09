@@ -126,12 +126,13 @@ export function OnboardingPage() {
           help="Tu razón de uso personaliza objetivos, métricas y el tono de la app. Puedes cambiarla después."
         >
           <div className="space-y-3">
-            {GOAL_OPTIONS.map((o) => (
+            {GOAL_OPTIONS.map((o, i) => (
               <OptionCard
                 key={o.value}
+                index={i}
                 label={o.label}
                 description={o.description}
-                emoji={o.emoji}
+                icon={o.icon}
                 selected={draft.goal === o.value}
                 onClick={() => pick({ goal: o.value })}
               />
@@ -147,11 +148,12 @@ export function OnboardingPage() {
           help="Lo usamos solo para calcular tu metabolismo basal (fórmula de Mifflin-St Jeor). Es un dato clínico, no una etiqueta de identidad."
         >
           <div className="space-y-3">
-            {SEX_OPTIONS.map((o) => (
+            {SEX_OPTIONS.map((o, i) => (
               <OptionCard
                 key={o.value}
+                index={i}
                 label={o.label}
-                emoji={o.emoji}
+                icon={o.icon}
                 selected={draft.sex === o.value}
                 onClick={() => pick({ sex: o.value })}
               />
@@ -173,7 +175,7 @@ export function OnboardingPage() {
             min="1920-01-01"
             value={draft.birth_date ?? ''}
             onChange={(e) => set({ birth_date: e.target.value })}
-            className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-4 text-center text-lg text-slate-900 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
+            className="w-full rounded-2xl border border-line bg-surface px-4 py-4 text-center text-lg text-ink shadow-soft outline-none transition duration-200 ease-out-expo focus:border-brand focus:ring-4 focus:ring-brand/15"
           />
         </StepFrame>
       )}
@@ -240,11 +242,13 @@ export function OnboardingPage() {
           help="Un ritmo moderado es más fácil de sostener y cuida tu masa muscular."
         >
           <div className="space-y-3">
-            {PACE_OPTIONS.map((o) => (
+            {PACE_OPTIONS.map((o, i) => (
               <OptionCard
                 key={o.value}
+                index={i}
                 label={o.label}
                 description={o.description}
+                icon={o.icon}
                 selected={draft.weekly_pace_kg === o.value}
                 onClick={() => pick({ weekly_pace_kg: o.value })}
               />
@@ -260,18 +264,23 @@ export function OnboardingPage() {
           help="Incluye tu día a día, no solo el ejercicio planeado."
           footer={
             mutation.isError ? (
-              <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">
+              <p
+                className="rounded-xl bg-terracotta/10 px-3 py-2 text-sm font-medium text-terracotta"
+                role="alert"
+              >
                 {parseAuthError(mutation.error)}
               </p>
             ) : undefined
           }
         >
           <div className="space-y-3">
-            {ACTIVITY_OPTIONS.map((o) => (
+            {ACTIVITY_OPTIONS.map((o, i) => (
               <OptionCard
                 key={o.value}
+                index={i}
                 label={o.label}
                 description={o.description}
+                icon={o.icon}
                 selected={draft.activity_level === o.value}
                 onClick={() => pick({ activity_level: o.value })}
               />
@@ -308,7 +317,7 @@ function isWeight(v?: string): boolean {
 function FullScreenLoader() {
   return (
     <div className="grid min-h-full place-items-center">
-      <div className="h-8 w-8 animate-spin rounded-full border-2 border-slate-300 border-t-brand-500" />
+      <div className="h-8 w-8 animate-spin rounded-full border-2 border-line border-t-brand" />
     </div>
   )
 }
