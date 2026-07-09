@@ -85,6 +85,11 @@ def daily_calorie_target(
     return round(max(target, bmr_value))
 
 
+def suggested_water_ml(weight_kg: float) -> int:
+    """Meta de agua sugerida (~35 ml por kg), redondeada a 50 ml."""
+    return round((weight_kg * 35) / 50) * 50
+
+
 def macro_split(calories: int, weight_kg: float, goal: str) -> dict[str, int]:
     """Reparte calorías en macros priorizando proteína.
 
@@ -122,4 +127,5 @@ def compute_metrics(
         "tdee": round(tdee_value),
         "daily_calorie_target": target,
         "macros": macro_split(target, weight_kg, goal),
+        "suggested_water_ml": suggested_water_ml(weight_kg),
     }

@@ -2,23 +2,29 @@ import {
   Activity,
   BedDouble,
   Droplet,
+  Droplets,
   Egg,
   Flame,
   Info,
   LogOut,
   type LucideIcon,
+  Moon,
+  Salad,
   Scale,
   Sprout,
   Target,
   Trophy,
+  Utensils,
+  Watch,
   Wheat,
 } from 'lucide-react'
 import { Navigate } from 'react-router-dom'
 import { Logo } from '@/components/Logo'
 import { ThemeToggle } from '@/components/ThemeToggle'
 import { useProfile } from '@/features/profile/api'
-import { GOAL_LABEL } from '@/features/profile/options'
+import { DIET_LABEL, GOAL_LABEL } from '@/features/profile/options'
 import type { BmiCategory, Metrics, Profile } from '@/features/profile/types'
+import { fromKg } from '@/lib/units'
 import { useAuthStore } from '@/stores/auth'
 
 const BMI_LABEL: Record<BmiCategory, string> = {
@@ -27,6 +33,8 @@ const BMI_LABEL: Record<BmiCategory, string> = {
   sobrepeso: 'Sobrepeso',
   obesidad: 'Obesidad',
 }
+
+const round1 = (n: number) => Math.round(n * 10) / 10
 
 export function DashboardPage() {
   const { data: profile, isLoading } = useProfile()
@@ -75,7 +83,11 @@ export function DashboardPage() {
         <StatTile icon={Activity} label="Gasto total" value={profile.metrics.tdee} hint="kcal/día" />
       </div>
 
+      <HydrationCard profile={profile} />
+
       {isLose ? <WeightProgress profile={profile} /> : <MaintainCard />}
+
+      <HabitsStrip profile={profile} />
 
       <p className="mt-8 flex items-start justify-center gap-1.5 text-center text-xs leading-relaxed text-muted">
         <Info size={13} strokeWidth={2} className="mt-0.5 shrink-0" />
@@ -90,8 +102,7 @@ export function DashboardPage() {
 
 function TargetCard({ metrics, isLose }: { metrics: Metrics; isLose: boolean }) {
   // El registro de comidas llega en la Fase 2; por ahora consumido = 0.
-  const consumed = 0
-  const remaining = metrics.daily_calorie_target - consumed
+  const remaining = metrics.daily_calorie_target
 
   return (
     <section className="relative overflow-hidden rounded-4xl bg-gradient-to-br from-[#1f8a54] to-[#0e5a33] p-6 text-white shadow-plate">
@@ -173,10 +184,42 @@ function StatTile({
   )
 }
 
+function HydrationCard({ profile }: { profile: Profile }) {
+  const goalMl = profile.water_goal_ml ?? profile.metrics?.suggested_water_ml ?? 0
+  if (!goalMl) return null
+  const liters = (goalMl / 1000).toFixed(goalMl % 1000 === 0 ? 0 : 1)
+  const glasses = Math.round(goalMl / 250)
+
+  return (
+    <section className="mt-4 rounded-2xl border border-line bg-surface p-5 shadow-soft">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <span className="grid h-9 w-9 place-items-center rounded-lg bg-sky-500/12 text-sky-500">
+            <Droplets size={17} strokeWidth={2.25} />
+          </span>
+          <div>
+            <h2 className="text-sm font-semibold text-ink">Hidratación</h2>
+            <p className="text-xs text-muted">≈ {glasses} vasos al día</p>
+          </div>
+        </div>
+        <p className="display text-2xl font-semibold tabular-nums text-ink">
+          {liters}
+          <span className="text-base font-normal text-muted"> L</span>
+        </p>
+      </div>
+      <div className="mt-4 h-2 overflow-hidden rounded-full bg-surface-2">
+        <div className="h-full rounded-full bg-sky-500/70" style={{ width: '0%' }} />
+      </div>
+      <p className="mt-2 text-xs text-muted">Registro de consumo diario, pronto.</p>
+    </section>
+  )
+}
+
 function WeightProgress({ profile }: { profile: Profile }) {
-  const current = Number(profile.current_weight_kg)
-  const target = Number(profile.target_weight_kg)
-  const toGo = Math.max(current - target, 0)
+  const unit = profile.weight_unit
+  const current = round1(fromKg(Number(profile.current_weight_kg), unit))
+  const target = round1(fromKg(Number(profile.target_weight_kg), unit))
+  const toGo = Math.max(round1(current - target), 0)
   const achieved = toGo <= 0
 
   return (
@@ -184,14 +227,20 @@ function WeightProgress({ profile }: { profile: Profile }) {
       <h2 className="text-sm font-semibold text-ink">Progreso hacia tu meta</h2>
       <div className="mt-4 flex items-center justify-between">
         <div>
-          <p className="display text-3xl font-semibold tabular-nums text-ink">{current}<span className="text-lg text-muted"> kg</span></p>
+          <p className="display text-3xl font-semibold tabular-nums text-ink">
+            {current}
+            <span className="text-lg text-muted"> {unit}</span>
+          </p>
           <p className="text-xs text-muted">Peso actual</p>
         </div>
         <span className="grid h-9 w-9 place-items-center rounded-full bg-brand-soft text-brand-strong">
           <Target size={17} strokeWidth={2.25} />
         </span>
         <div className="text-right">
-          <p className="display text-3xl font-semibold tabular-nums text-brand-strong">{target}<span className="text-lg text-muted"> kg</span></p>
+          <p className="display text-3xl font-semibold tabular-nums text-brand-strong">
+            {target}
+            <span className="text-lg text-muted"> {unit}</span>
+          </p>
           <p className="text-xs text-muted">Meta</p>
         </div>
       </div>
@@ -202,7 +251,7 @@ function WeightProgress({ profile }: { profile: Profile }) {
             ¡Alcanzaste tu meta! Ahora toca sostenerla.
           </>
         ) : (
-          `Te faltan ${toGo.toFixed(1)} kg. Vas bien, un paso a la vez.`
+          `Te faltan ${toGo} ${unit}. Vas bien, un paso a la vez.`
         )}
       </p>
     </section>
@@ -222,6 +271,36 @@ function MaintainCard() {
         Lo importante es la consistencia, no la perfección. Registra tus días y construye una
         racha sostenible. (El seguimiento de rachas llega con el registro diario.)
       </p>
+    </section>
+  )
+}
+
+function HabitsStrip({ profile }: { profile: Profile }) {
+  const chips: { icon: LucideIcon; label: string }[] = []
+  if (profile.diet) chips.push({ icon: Salad, label: DIET_LABEL[profile.diet] })
+  if (profile.meals_per_day) chips.push({ icon: Utensils, label: `${profile.meals_per_day} comidas` })
+  if (profile.sleep_goal_hours)
+    chips.push({ icon: Moon, label: `${Number(profile.sleep_goal_hours)} h de sueño` })
+  if (profile.has_sleep_tracker) chips.push({ icon: Watch, label: 'Wearable' })
+
+  if (chips.length === 0) return null
+
+  return (
+    <section className="mt-4">
+      <h2 className="mb-2 px-1 text-xs font-semibold uppercase tracking-wide text-muted">
+        Tus hábitos
+      </h2>
+      <div className="flex flex-wrap gap-2">
+        {chips.map((c) => (
+          <span
+            key={c.label}
+            className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1.5 text-sm font-medium text-ink shadow-soft"
+          >
+            <c.icon size={14} strokeWidth={2} className="text-brand-strong" />
+            {c.label}
+          </span>
+        ))}
+      </div>
     </section>
   )
 }

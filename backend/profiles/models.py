@@ -22,6 +22,18 @@ class Goal(models.TextChoices):
     MAINTAIN = "maintain", "Mantener / hábitos"
 
 
+class WeightUnit(models.TextChoices):
+    KG = "kg", "Kilogramos"
+    LB = "lb", "Libras"
+
+
+class Diet(models.TextChoices):
+    OMNIVORE = "omnivore", "Como de todo"
+    VEGETARIAN = "vegetarian", "Vegetariano"
+    VEGAN = "vegan", "Vegano"
+    PESCETARIAN = "pescetarian", "Pescetariano"
+
+
 class Profile(models.Model):
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL,
@@ -45,6 +57,20 @@ class Profile(models.Model):
     weekly_pace_kg = models.DecimalField(
         max_digits=3, decimal_places=2, default=0
     )
+
+    # Preferencia de presentación del peso. Todo se guarda en métrico (kg).
+    weight_unit = models.CharField(
+        max_length=2, choices=WeightUnit.choices, default=WeightUnit.KG
+    )
+
+    # Datos opcionales de hábitos (no bloquean el cálculo ni el dashboard).
+    water_goal_ml = models.PositiveIntegerField(null=True, blank=True)
+    diet = models.CharField(max_length=12, choices=Diet.choices, blank=True)
+    meals_per_day = models.PositiveSmallIntegerField(null=True, blank=True)
+    sleep_goal_hours = models.DecimalField(
+        max_digits=3, decimal_places=1, null=True, blank=True
+    )
+    has_sleep_tracker = models.BooleanField(null=True, blank=True)
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

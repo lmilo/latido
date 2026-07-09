@@ -142,6 +142,45 @@ export function NumberField({
   )
 }
 
+export function UnitToggle({
+  unit,
+  onChange,
+}: {
+  unit: 'kg' | 'lb'
+  onChange: (u: 'kg' | 'lb') => void
+}) {
+  return (
+    <div className="mb-6 flex justify-center">
+      <div className="inline-flex rounded-full border border-line bg-surface-2 p-1 text-sm">
+        {(['kg', 'lb'] as const).map((u) => (
+          <button
+            key={u}
+            type="button"
+            onClick={() => onChange(u)}
+            className={`rounded-full px-5 py-1.5 font-semibold transition duration-200 ease-out-expo active:scale-[0.96] ${
+              unit === u ? 'bg-brand text-on-brand shadow-soft' : 'text-muted hover:text-ink'
+            }`}
+          >
+            {u}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+export function SkipButton({ onClick, children = 'Omitir por ahora' }: { onClick: () => void; children?: ReactNode }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="mx-auto mt-4 block text-sm font-medium text-muted underline-offset-4 transition hover:text-ink hover:underline"
+    >
+      {children}
+    </button>
+  )
+}
+
 export function ContinueButton({
   disabled,
   loading,

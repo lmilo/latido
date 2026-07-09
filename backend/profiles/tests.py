@@ -58,6 +58,12 @@ class HealthCalcTests(SimpleTestCase):
         total = macros["protein_g"] * 4 + macros["carbs_g"] * 4 + macros["fat_g"] * 9
         self.assertAlmostEqual(total, 2209, delta=10)
 
+    def test_agua_sugerida(self):
+        # 80 kg * 35 ml = 2800 ml, redondeado a 50
+        self.assertEqual(health.suggested_water_ml(80), 2800)
+        # 62 kg * 35 = 2170 -> 2150 (múltiplo de 50 más cercano)
+        self.assertEqual(health.suggested_water_ml(62), 2150)
+
     def test_edad_derivada(self):
         nacimiento = date(1990, 7, 10)
         self.assertEqual(health.age_from_birthdate(nacimiento, date(2026, 7, 9)), 35)
@@ -111,6 +117,31 @@ class ProfileApiTests(APITestCase):
         response = self.client.patch(self.url, payload)
         self.assertEqual(response.status_code, 400)
         self.assertIn("target_weight_kg", response.data)
+
+    def test_patch_guarda_campos_de_habitos_opcionales(self):
+        payload = {
+            "sex": "M",
+            "birth_date": "1994-05-01",
+            "height_cm": 180,
+            "current_weight_kg": "80.0",
+            "activity_level": "moderate",
+            "goal": "maintain",
+            "weight_unit": "lb",
+            "water_goal_ml": 2800,
+            "diet": "vegetarian",
+            "meals_per_day": 4,
+            "sleep_goal_hours": "7.5",
+            "has_sleep_tracker": True,
+        }
+        response = self.client.patch(self.url, payload)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["weight_unit"], "lb")
+        self.assertEqual(response.data["water_goal_ml"], 2800)
+        self.assertEqual(response.data["diet"], "vegetarian")
+        self.assertEqual(response.data["meals_per_day"], 4)
+        self.assertTrue(response.data["has_sleep_tracker"])
+        # Los extras no son obligatorios para completar el perfil.
+        self.assertTrue(response.data["is_complete"])
 
     def test_perfil_requiere_autenticacion(self):
         self.client.force_authenticate(user=None)

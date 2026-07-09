@@ -7,6 +7,8 @@ export type ActivityLevel =
   | 'very_active'
 export type Goal = 'lose' | 'maintain'
 export type BmiCategory = 'bajo_peso' | 'normal' | 'sobrepeso' | 'obesidad'
+export type WeightUnit = 'kg' | 'lb'
+export type Diet = 'omnivore' | 'vegetarian' | 'vegan' | 'pescetarian'
 
 export interface Macros {
   protein_g: number
@@ -21,6 +23,7 @@ export interface Metrics {
   tdee: number
   daily_calorie_target: number
   macros: Macros
+  suggested_water_ml: number
 }
 
 export interface Profile {
@@ -32,6 +35,12 @@ export interface Profile {
   activity_level: ActivityLevel | ''
   goal: Goal | ''
   weekly_pace_kg: string
+  weight_unit: WeightUnit
+  water_goal_ml: number | null
+  diet: Diet | ''
+  meals_per_day: number | null
+  sleep_goal_hours: string | null
+  has_sleep_tracker: boolean | null
   age: number | null
   is_complete: boolean
   metrics: Metrics | null
@@ -47,4 +56,10 @@ export interface ProfileDraft {
   activity_level?: ActivityLevel
   goal?: Goal
   weekly_pace_kg?: string
+  weight_unit?: WeightUnit
+  water_goal_ml?: number
+  diet?: Diet
+  meals_per_day?: number
+  sleep_goal_hours?: string
+  has_sleep_tracker?: boolean
 }

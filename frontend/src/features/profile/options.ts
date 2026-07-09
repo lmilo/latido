@@ -1,18 +1,25 @@
 import {
   Armchair,
+  Beef,
   Bike,
+  Carrot,
+  CircleSlash,
   Dumbbell,
   Feather,
+  Fish,
   Flame,
   Footprints,
   Gauge,
   type LucideIcon,
   Mars,
+  Moon,
   Sprout,
+  Utensils,
   Venus,
+  Watch,
   Zap,
 } from 'lucide-react'
-import type { ActivityLevel, Goal, Sex } from './types'
+import type { ActivityLevel, Diet, Goal, Sex } from './types'
 
 interface Option<T> {
   value: T
@@ -60,7 +67,39 @@ export const PACE_OPTIONS: Option<string>[] = [
   { value: '0.75', label: 'Agresivo', description: '0,75 kg por semana', icon: Zap },
 ]
 
+export const DIET_OPTIONS: Option<Diet>[] = [
+  { value: 'omnivore', label: 'Como de todo', description: 'Sin restricciones', icon: Beef },
+  { value: 'vegetarian', label: 'Vegetariano', description: 'Sin carne ni pescado', icon: Carrot },
+  { value: 'vegan', label: 'Vegano', description: 'Sin productos de origen animal', icon: Sprout },
+  { value: 'pescetarian', label: 'Pescetariano', description: 'Vegetariano + pescado', icon: Fish },
+]
+
+export const MEALS_OPTIONS: Option<string>[] = [
+  { value: '3', label: '3 comidas', description: 'Desayuno, almuerzo y cena', icon: Utensils },
+  { value: '4', label: '4 comidas', description: 'Con una merienda', icon: Utensils },
+  { value: '5', label: '5 comidas', description: 'Porciones más pequeñas y frecuentes', icon: Utensils },
+]
+
+export const SLEEP_OPTIONS: Option<string>[] = [
+  { value: '6', label: '~6 horas', icon: Moon },
+  { value: '7', label: '~7 horas', icon: Moon },
+  { value: '8', label: '~8 horas', description: 'Lo recomendado para adultos', icon: Moon },
+  { value: '9', label: '~9 horas', icon: Moon },
+]
+
+export const SLEEP_TRACKER_OPTIONS: Option<boolean>[] = [
+  { value: true, label: 'Sí, tengo uno', description: 'Reloj o pulsera que mide mi sueño', icon: Watch },
+  { value: false, label: 'No por ahora', icon: CircleSlash },
+]
+
 export const GOAL_LABEL: Record<Goal, string> = {
   lose: 'Bajar de peso',
   maintain: 'Mantener hábitos',
+}
+
+export const DIET_LABEL: Record<Diet, string> = {
+  omnivore: 'Como de todo',
+  vegetarian: 'Vegetariano',
+  vegan: 'Vegano',
+  pescetarian: 'Pescetariano',
 }
