@@ -1,0 +1,74 @@
+from django.conf import settings
+from django.db import models
+
+
+class Sex(models.TextChoices):
+    MALE = "M", "Hombre"
+    FEMALE = "F", "Mujer"
+
+
+class ActivityLevel(models.TextChoices):
+    SEDENTARY = "sedentary", "Sedentario (poco o nada de ejercicio)"
+    LIGHT = "light", "Ligero (1-3 días/semana)"
+    MODERATE = "moderate", "Moderado (3-5 días/semana)"
+    ACTIVE = "active", "Activo (6-7 días/semana)"
+    VERY_ACTIVE = "very_active", "Muy activo (trabajo físico + ejercicio)"
+
+
+class Goal(models.TextChoices):
+    """Razón de uso: eje que reconfigura toda la experiencia."""
+
+    LOSE = "lose", "Bajar de peso / grasa"
+    MAINTAIN = "maintain", "Mantener / hábitos"
+
+
+class Profile(models.Model):
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="profile",
+    )
+    sex = models.CharField(max_length=1, choices=Sex.choices, blank=True)
+    birth_date = models.DateField(null=True, blank=True)
+    height_cm = models.PositiveSmallIntegerField(null=True, blank=True)
+    current_weight_kg = models.DecimalField(
+        max_digits=5, decimal_places=1, null=True, blank=True
+    )
+    target_weight_kg = models.DecimalField(
+        max_digits=5, decimal_places=1, null=True, blank=True
+    )
+    activity_level = models.CharField(
+        max_length=20, choices=ActivityLevel.choices, blank=True
+    )
+    goal = models.CharField(max_length=10, choices=Goal.choices, blank=True)
+    # Ritmo objetivo en kg/semana (solo aplica a "bajar de peso").
+    weekly_pace_kg = models.DecimalField(
+        max_digits=3, decimal_places=2, default=0
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "perfil"
+        verbose_name_plural = "perfiles"
+
+    def __str__(self):
+        return f"Perfil de {self.user.email}"
+
+    @property
+    def is_complete(self) -> bool:
+        required = [
+            self.sex,
+            self.birth_date,
+            self.height_cm,
+            self.current_weight_kg,
+            self.activity_level,
+            self.goal,
+        ]
+        if any(v in (None, "") for v in required):
+            return False
+        # Para bajar de peso hace falta la meta.
+        if self.goal == Goal.LOSE and self.target_weight_kg is None:
+            return False
+        return True

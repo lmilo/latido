@@ -28,6 +28,7 @@ INSTALLED_APPS = [
     "corsheaders",
     # Locales
     "accounts",
+    "profiles",
 ]
 
 MIDDLEWARE = [
