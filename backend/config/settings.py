@@ -29,6 +29,7 @@ INSTALLED_APPS = [
     # Locales
     "accounts",
     "profiles",
+    "nutrition",
 ]
 
 MIDDLEWARE = [
