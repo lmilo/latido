@@ -17,18 +17,16 @@ class FoodSearchView(generics.GenericAPIView):
         if len(query) < 2:
             return Response([])
 
-        local = list(Food.objects.filter(name__icontains=query).order_by("-is_curated")[:10])
-        off_foods = off.search_and_cache(query)
+        # Local siempre es instantáneo. OFF (lento y a veces caído) solo se
+        # consulta con ?off=1, en una segunda petición que no bloquea la UI.
+        local = list(Food.objects.filter(name__icontains=query).order_by("-is_curated")[:12])
+        include_off = request.query_params.get("off") in ("1", "true", "yes")
+        if not include_off:
+            return Response(FoodSerializer(local[:25], many=True).data)
 
-        seen: set[int] = set()
-        merged: list[Food] = []
-        for food in [*local, *off_foods]:
-            if food.id in seen:
-                continue
-            seen.add(food.id)
-            merged.append(food)
-
-        return Response(FoodSerializer(merged[:20], many=True).data)
+        seen = {f.id for f in local}
+        merged = [*local, *(f for f in off.search_and_cache(query) if f.id not in seen)]
+        return Response(FoodSerializer(merged[:25], many=True).data)
 
 
 class MealEntryListCreateView(generics.ListCreateAPIView):

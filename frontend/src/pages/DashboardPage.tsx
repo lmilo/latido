@@ -8,6 +8,7 @@ import {
   Info,
   type LucideIcon,
   Moon,
+  Plus,
   Salad,
   Scale,
   Settings,
@@ -21,11 +22,20 @@ import {
 import { Link, Navigate } from 'react-router-dom'
 import { Logo } from '@/components/Logo'
 import { ThemeToggle } from '@/components/ThemeToggle'
+import { todayLocal, useMeals } from '@/features/nutrition/api'
+import { TodayMeals } from '@/features/nutrition/TodayMeals'
 import { useProfile } from '@/features/profile/api'
 import { DIET_LABEL, GOAL_LABEL } from '@/features/profile/options'
 import type { BmiCategory, Metrics, Profile } from '@/features/profile/types'
 import { fromKg } from '@/lib/units'
 import { useAuthStore } from '@/stores/auth'
+
+interface Consumed {
+  kcal: number
+  protein: number
+  carbs: number
+  fat: number
+}
 
 const BMI_LABEL: Record<BmiCategory, string> = {
   bajo_peso: 'Bajo peso',
@@ -39,12 +49,25 @@ const round1 = (n: number) => Math.round(n * 10) / 10
 export function DashboardPage() {
   const { data: profile, isLoading } = useProfile()
   const user = useAuthStore((s) => s.user)
+  const today = todayLocal()
+  const { data: meals } = useMeals(today)
 
   if (isLoading || !profile) return <Loader />
   if (!profile.is_complete || !profile.metrics) return <Navigate to="/onboarding" replace />
 
   const nombre = (user?.full_name || user?.email || '').split(' ')[0] || user?.email
   const isLose = profile.goal === 'lose'
+
+  const entries = meals ?? []
+  const consumed: Consumed = entries.reduce(
+    (a, m) => ({
+      kcal: a.kcal + Number(m.kcal),
+      protein: a.protein + Number(m.protein_g),
+      carbs: a.carbs + Number(m.carbs_g),
+      fat: a.fat + Number(m.fat_g),
+    }),
+    { kcal: 0, protein: 0, carbs: 0, fat: 0 },
+  )
 
   return (
     <div className="mx-auto max-w-2xl px-4 pb-16 pt-5">
@@ -72,11 +95,13 @@ export function DashboardPage() {
         </span>
       </div>
 
-      <TargetCard metrics={profile.metrics} isLose={isLose} />
+      <TargetCard metrics={profile.metrics} isLose={isLose} consumed={consumed.kcal} />
 
-      <MacrosRow metrics={profile.metrics} />
+      <MacrosRow metrics={profile.metrics} consumed={consumed} />
 
-      <div className="mt-4 grid grid-cols-3 gap-3">
+      <TodayMeals meals={entries} date={today} />
+
+      <div className="mt-6 grid grid-cols-3 gap-3">
         <StatTile icon={Scale} label="IMC" value={profile.metrics.bmi} hint={BMI_LABEL[profile.metrics.bmi_category]} />
         <StatTile icon={BedDouble} label="Basal" value={profile.metrics.bmr} hint="kcal en reposo" />
         <StatTile icon={Activity} label="Gasto total" value={profile.metrics.tdee} hint="kcal/día" />
@@ -95,13 +120,31 @@ export function DashboardPage() {
           salud o nutrición.
         </span>
       </p>
+
+      <Link
+        to="/registrar"
+        aria-label="Registrar comida"
+        className="fixed bottom-6 right-6 z-20 grid h-14 w-14 place-items-center rounded-full bg-brand-strong text-on-brand shadow-lift transition duration-200 ease-out-expo hover:brightness-[1.06] active:scale-95"
+      >
+        <Plus size={24} strokeWidth={2.5} />
+      </Link>
     </div>
   )
 }
 
-function TargetCard({ metrics, isLose }: { metrics: Metrics; isLose: boolean }) {
-  // El registro de comidas llega en la Fase 2; por ahora consumido = 0.
-  const remaining = metrics.daily_calorie_target
+function TargetCard({
+  metrics,
+  isLose,
+  consumed,
+}: {
+  metrics: Metrics
+  isLose: boolean
+  consumed: number
+}) {
+  const target = metrics.daily_calorie_target
+  const remaining = target - consumed
+  const over = remaining < 0
+  const pct = Math.min(Math.max((consumed / target) * 100, 0), 100)
 
   return (
     <section className="relative overflow-hidden rounded-4xl bg-gradient-to-br from-[#1f8a54] to-[#0e5a33] p-6 text-white shadow-plate">
@@ -118,17 +161,20 @@ function TargetCard({ metrics, isLose }: { metrics: Metrics; isLose: boolean }) 
 
         <div className="mt-3 flex items-baseline gap-2">
           <span className="display text-6xl font-semibold tabular-nums">
-            {remaining.toLocaleString('es-CO')}
+            {Math.abs(Math.round(remaining)).toLocaleString('es-CO')}
           </span>
-          <span className="text-lg text-white/80">kcal restantes</span>
+          <span className="text-lg text-white/80">{over ? 'kcal de más' : 'kcal restantes'}</span>
         </div>
 
         <div className="mt-4 h-2 overflow-hidden rounded-full bg-white/20">
-          <div className="h-full rounded-full bg-white/95 transition-[width] duration-500 ease-out" style={{ width: '2%' }} />
+          <div
+            className="h-full rounded-full bg-white/95 transition-[width] duration-500 ease-out"
+            style={{ width: `${Math.max(pct, 1.5)}%` }}
+          />
         </div>
         <p className="mt-3 text-xs text-white/75">
-          Objetivo {metrics.daily_calorie_target.toLocaleString('es-CO')} kcal · Consumido 0 ·
-          el registro de comidas llega pronto.
+          Objetivo {target.toLocaleString('es-CO')} kcal · Consumido{' '}
+          {Math.round(consumed).toLocaleString('es-CO')} kcal
         </p>
       </div>
     </section>
@@ -136,12 +182,12 @@ function TargetCard({ metrics, isLose }: { metrics: Metrics; isLose: boolean }) 
 }
 
 const MACROS = [
-  { key: 'protein_g', label: 'Proteína', icon: Egg, tint: 'text-terracotta bg-terracotta/12' },
-  { key: 'carbs_g', label: 'Carbohidratos', icon: Wheat, tint: 'text-honey bg-honey/12' },
-  { key: 'fat_g', label: 'Grasa', icon: Droplet, tint: 'text-olive bg-olive/15' },
+  { key: 'protein_g', ckey: 'protein', label: 'Proteína', icon: Egg, tint: 'text-terracotta bg-terracotta/12' },
+  { key: 'carbs_g', ckey: 'carbs', label: 'Carbohidratos', icon: Wheat, tint: 'text-honey bg-honey/12' },
+  { key: 'fat_g', ckey: 'fat', label: 'Grasa', icon: Droplet, tint: 'text-olive bg-olive/15' },
 ] as const
 
-function MacrosRow({ metrics }: { metrics: Metrics }) {
+function MacrosRow({ metrics, consumed }: { metrics: Metrics; consumed: Consumed }) {
   return (
     <div className="mt-4 grid grid-cols-3 gap-3">
       {MACROS.map((m) => (
@@ -150,8 +196,8 @@ function MacrosRow({ metrics }: { metrics: Metrics }) {
             <m.icon size={17} strokeWidth={2.25} />
           </span>
           <p className="display mt-3 text-2xl font-semibold tabular-nums text-ink">
-            {metrics.macros[m.key]}
-            <span className="text-base font-normal text-muted">g</span>
+            {Math.round(consumed[m.ckey])}
+            <span className="text-base font-normal text-muted">/{metrics.macros[m.key]}g</span>
           </p>
           <p className="mt-0.5 text-xs text-muted">{m.label}</p>
         </div>

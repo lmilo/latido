@@ -40,10 +40,10 @@ def _raw_search(query: str, page_size: int = 15) -> list[dict]:
     url = f"{OFF_SEARCH_URL}?{params}"
 
     last_exc: Exception | None = None
-    for attempt in range(3):
+    for attempt in range(2):  # 1 reintento; el endpoint de OFF puede tardar
         try:
             request = urllib.request.Request(url, headers=HEADERS)
-            with urllib.request.urlopen(request, timeout=6) as resp:
+            with urllib.request.urlopen(request, timeout=4) as resp:
                 return json.loads(resp.read().decode("utf-8")).get("products", [])
         except urllib.error.HTTPError as exc:
             last_exc = exc
@@ -51,8 +51,8 @@ def _raw_search(query: str, page_size: int = 15) -> list[dict]:
                 raise  # 4xx: no tiene sentido reintentar
         except urllib.error.URLError as exc:
             last_exc = exc
-        if attempt < 2:
-            time.sleep(0.4)
+        if attempt < 1:
+            time.sleep(0.3)
 
     raise last_exc  # type: ignore[misc]
 

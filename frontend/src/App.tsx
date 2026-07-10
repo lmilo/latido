@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import { ProtectedRoute } from '@/components/ProtectedRoute'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { RegisterPage } from '@/features/auth/RegisterPage'
+import { RegisterMealPage } from '@/features/nutrition/RegisterMealPage'
 import { OnboardingPage } from '@/features/onboarding/OnboardingPage'
 import { SettingsPage } from '@/features/settings/SettingsPage'
 import { DashboardPage } from '@/pages/DashboardPage'
@@ -33,6 +34,14 @@ export function App() {
         element={
           <ProtectedRoute>
             <SettingsPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/registrar"
+        element={
+          <ProtectedRoute>
+            <RegisterMealPage />
           </ProtectedRoute>
         }
       />
