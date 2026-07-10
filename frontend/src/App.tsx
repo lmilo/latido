@@ -5,6 +5,8 @@ import { RegisterPage } from '@/features/auth/RegisterPage'
 import { RegisterMealPage } from '@/features/nutrition/RegisterMealPage'
 import { OnboardingPage } from '@/features/onboarding/OnboardingPage'
 import { SettingsPage } from '@/features/settings/SettingsPage'
+import { ExercisePage } from '@/features/tracking/ExercisePage'
+import { WeightPage } from '@/features/tracking/WeightPage'
 import { DashboardPage } from '@/pages/DashboardPage'
 import { useAuthStore } from '@/stores/auth'
 
@@ -42,6 +44,22 @@ export function App() {
         element={
           <ProtectedRoute>
             <RegisterMealPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/peso"
+        element={
+          <ProtectedRoute>
+            <WeightPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/ejercicio"
+        element={
+          <ProtectedRoute>
+            <ExercisePage />
           </ProtectedRoute>
         }
       />

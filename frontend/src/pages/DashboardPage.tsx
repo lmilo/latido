@@ -24,6 +24,7 @@ import { Logo } from '@/components/Logo'
 import { ThemeToggle } from '@/components/ThemeToggle'
 import { todayLocal, useMeals } from '@/features/nutrition/api'
 import { TodayMeals } from '@/features/nutrition/TodayMeals'
+import { TodayActivity } from '@/features/tracking/TodayActivity'
 import { useProfile } from '@/features/profile/api'
 import { DIET_LABEL, GOAL_LABEL } from '@/features/profile/options'
 import type { BmiCategory, Metrics, Profile } from '@/features/profile/types'
@@ -110,6 +111,8 @@ export function DashboardPage() {
       <HydrationCard profile={profile} />
 
       {isLose ? <WeightProgress profile={profile} /> : <MaintainCard />}
+
+      <TodayActivity date={today} />
 
       <HabitsStrip profile={profile} />
 
@@ -268,7 +271,10 @@ function WeightProgress({ profile }: { profile: Profile }) {
   const achieved = toGo <= 0
 
   return (
-    <section className="mt-4 rounded-2xl border border-line bg-surface p-5 shadow-soft">
+    <Link
+      to="/peso"
+      className="mt-4 block rounded-2xl border border-line bg-surface p-5 shadow-soft transition duration-200 ease-out-expo hover:border-brand/40 active:scale-[0.99]"
+    >
       <h2 className="text-sm font-semibold text-ink">Progreso hacia tu meta</h2>
       <div className="mt-4 flex items-center justify-between">
         <div>
@@ -299,24 +305,26 @@ function WeightProgress({ profile }: { profile: Profile }) {
           `Te faltan ${toGo} ${unit}. Vas bien, un paso a la vez.`
         )}
       </p>
-    </section>
+    </Link>
   )
 }
 
 function MaintainCard() {
   return (
-    <section className="mt-4 rounded-2xl border border-line bg-surface p-5 shadow-soft">
+    <Link
+      to="/peso"
+      className="mt-4 block rounded-2xl border border-line bg-surface p-5 shadow-soft transition duration-200 ease-out-expo hover:border-brand/40 active:scale-[0.99]"
+    >
       <div className="flex items-center gap-2">
         <span className="grid h-9 w-9 place-items-center rounded-full bg-brand-soft text-brand-strong">
           <Sprout size={17} strokeWidth={2.25} />
         </span>
-        <h2 className="text-sm font-semibold text-ink">Tu racha de hábitos</h2>
+        <h2 className="text-sm font-semibold text-ink">Tu peso</h2>
       </div>
       <p className="mt-3 text-sm leading-relaxed text-muted">
-        Lo importante es la consistencia, no la perfección. Registra tus días y construye una
-        racha sostenible. (El seguimiento de rachas llega con el registro diario.)
+        Registra tu peso y sigue tu tendencia en el tiempo, sin obsesionarte con la báscula.
       </p>
-    </section>
+    </Link>
   )
 }
 
