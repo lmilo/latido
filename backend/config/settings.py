@@ -30,6 +30,7 @@ INSTALLED_APPS = [
     "accounts",
     "profiles",
     "nutrition",
+    "tracking",
 ]
 
 MIDDLEWARE = [

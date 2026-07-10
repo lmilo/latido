@@ -85,11 +85,17 @@ class MealApiTests(APITestCase):
             energy_kcal_100g=180, protein_100g=9, carbs_100g=15, fat_100g=9,
         )
 
-    def test_busqueda_local_sin_llamar_a_off(self):
+    def test_busqueda_por_defecto_es_local_y_no_llama_a_off(self):
         with mock.patch.object(off, "search_and_cache", return_value=[]) as m:
             response = self.client.get(reverse("food-search"), {"q": "bandeja"})
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data[0]["name"], "Bandeja paisa")
+        m.assert_not_called()  # local-first: OFF no bloquea la búsqueda base
+
+    def test_busqueda_con_off_si_llama_a_off(self):
+        with mock.patch.object(off, "search_and_cache", return_value=[]) as m:
+            response = self.client.get(reverse("food-search"), {"q": "bandeja", "off": "1"})
+        self.assertEqual(response.status_code, 200)
         m.assert_called_once()
 
     def test_registrar_y_listar_comida(self):
