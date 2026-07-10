@@ -1,15 +1,19 @@
-# Saludable
+# Latido
 
-App de salud enfocada en LATAM: registra la comida que *de verdad* comes, con un plan que se adapta a *tu* razón para estar aquí.
+App de bienestar integral enfocada en LATAM: comida, peso, ejercicio e hidratación, con una experiencia que se adapta a *tu* razón para estar aquí.
 
-> Nombre de trabajo. Ver el plan completo (idea de negocio, producto, técnico, roadmap) en [`docs/plan.md`](docs/plan.md).
+> Ver el plan completo (idea de negocio, producto, técnico, roadmap) en [`docs/plan.md`](docs/plan.md).
 
 ## Estado
 
-**Fase 0 — Fundaciones** ✅
-Monorepo, Docker Compose (Django + Postgres), scaffold React + Vite como PWA, y **autenticación email + contraseña con JWT** (registro / login / refresh / perfil), CI básico.
+- **Fase 0 — Fundaciones** ✅ Monorepo, Docker Compose (Django + Postgres), PWA React + Vite, auth email + contraseña con JWT, CI básico.
+- **Fase 1 — Onboarding + métricas** ✅ Perfil por razón de uso, cálculo IMC/BMR/TDEE/objetivo (Mifflin-St Jeor), dashboard.
+- **Fase 2 — Registro de comidas** ✅ Búsqueda local + Open Food Facts, curaduría en Django admin, consumido/restante en vivo.
+- **Fase 3 — Peso + ejercicio** ✅ Registro de peso con gráfica de tendencia, ejercicio con kcal por MET.
+- **Hidratación** ✅ Registro diario de agua.
+- **Ajustes** ✅ Perfil editable (objetivo, datos, unidades kg/lb, hábitos).
 
-Google login queda como *fast-follow* (decisión #1 del plan resuelta a favor de email/contraseña primero).
+Próximo: registro por lenguaje natural con IA, premium, y pulido PWA.
 
 ## Stack
 

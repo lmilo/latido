@@ -10,9 +10,9 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg'],
       manifest: {
-        name: 'Saludable',
-        short_name: 'Saludable',
-        description: 'Tu salud, con la comida que de verdad comes.',
+        name: 'Latido',
+        short_name: 'Latido',
+        description: 'Tu bienestar, a tu ritmo.',
         theme_color: '#16a34a',
         background_color: '#ffffff',
         display: 'standalone',

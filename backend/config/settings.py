@@ -1,4 +1,4 @@
-"""Configuración de Django para el proyecto Saludable."""
+"""Configuración de Django para el proyecto Latido."""
 from datetime import timedelta
 from pathlib import Path
 

@@ -31,7 +31,7 @@ export function LoginPage() {
   return (
     <AuthShell
       title="Bienvenido de vuelta"
-      subtitle="Ingresa a tu cuenta de Saludable"
+      subtitle="Ingresa a tu cuenta de Latido"
       footer={
         <>
           ¿Aún no tienes cuenta?{' '}

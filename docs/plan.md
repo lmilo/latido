@@ -1,4 +1,4 @@
-# Plan — App de Salud (nombre de trabajo: *Saludable*)
+# Plan — App de Salud (*Latido*)
 
 > **Documento vivo.** Lo construimos por capas, paso a paso: **Idea de negocio → Producto → Definiciones técnicas → Roadmap de construcción**. Cada sección se "congela" cuando la validamos y avanzamos a la siguiente.
 >
@@ -189,4 +189,4 @@ Fases incrementales; cada una deja algo funcional y verificable.
 1. **Login con Google en el MVP** (recomendado) vs. solo email/contraseña.
 2. **Escaneo de barcode en el MVP** vs. fast-follow.
 3. **Hosting** concreto (no bloquea el arranque).
-4. **Nombre y marca** de la app (actualmente "Saludable" como nombre de trabajo).
+4. **Nombre y marca** de la app: **Latido** (elegido; pendiente verificación formal de marca en SIC Colombia y dominio).

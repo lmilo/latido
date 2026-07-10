@@ -39,6 +39,6 @@ export const useAuthStore = create<AuthState>()(
       logout: () =>
         set({ access: null, refresh: null, user: null, isAuthenticated: false }),
     }),
-    { name: 'saludable-auth' },
+    { name: 'latido-auth' },
   ),
 )

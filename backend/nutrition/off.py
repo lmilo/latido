@@ -15,7 +15,7 @@ logger = logging.getLogger(__name__)
 
 OFF_SEARCH_URL = "https://world.openfoodfacts.org/cgi/search.pl"
 # OFF pide identificar la app en el User-Agent.
-HEADERS = {"User-Agent": "Saludable/0.1 (https://saludable.app; dev)"}
+HEADERS = {"User-Agent": "Latido/0.1 (https://latido.app; dev)"}
 FIELDS = "code,product_name,product_name_es,brands,nutriments"
 
 # Errores de red / parseo que deben degradar a "solo local".

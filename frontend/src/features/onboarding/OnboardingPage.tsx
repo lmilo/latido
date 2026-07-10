@@ -176,7 +176,7 @@ export function OnboardingPage() {
       {key === 'goal' && (
         <StepFrame
           {...commonProps}
-          title="¿Qué te trae a Saludable?"
+          title="¿Qué te trae a Latido?"
           help="Tu razón de uso personaliza objetivos, métricas y el tono de la app. Puedes cambiarla después."
         >
           <div className="space-y-3">
