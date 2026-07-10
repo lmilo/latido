@@ -3,7 +3,7 @@ from rest_framework import serializers
 from profiles.models import Profile
 
 from .activities import estimate_calories
-from .models import ExerciseEntry, WeightLog
+from .models import ExerciseEntry, WaterLog, WeightLog
 
 
 def _profile_weight(user) -> float:
@@ -39,6 +39,17 @@ class WeightLogSerializer(serializers.ModelSerializer):
         if profile:
             profile.current_weight_kg = latest.weight_kg
             profile.save(update_fields=["current_weight_kg", "updated_at"])
+
+
+class WaterLogSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = WaterLog
+        fields = ("id", "date", "amount_ml", "created_at")
+        read_only_fields = ("created_at",)
+
+    def create(self, validated_data):
+        validated_data["user"] = self.context["request"].user
+        return super().create(validated_data)
 
 
 class ExerciseEntrySerializer(serializers.ModelSerializer):

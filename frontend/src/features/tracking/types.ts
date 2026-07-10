@@ -5,6 +5,13 @@ export interface WeightLog {
   created_at: string
 }
 
+export interface WaterLog {
+  id: number
+  date: string
+  amount_ml: number
+  created_at: string
+}
+
 export type ActivityType =
   | 'caminar'
   | 'correr'

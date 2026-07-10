@@ -2,7 +2,6 @@ import {
   Activity,
   BedDouble,
   Droplet,
-  Droplets,
   Egg,
   Flame,
   Info,
@@ -24,6 +23,7 @@ import { Logo } from '@/components/Logo'
 import { ThemeToggle } from '@/components/ThemeToggle'
 import { todayLocal, useMeals } from '@/features/nutrition/api'
 import { TodayMeals } from '@/features/nutrition/TodayMeals'
+import { HydrationCard } from '@/features/tracking/HydrationCard'
 import { TodayActivity } from '@/features/tracking/TodayActivity'
 import { useProfile } from '@/features/profile/api'
 import { DIET_LABEL, GOAL_LABEL } from '@/features/profile/options'
@@ -108,7 +108,10 @@ export function DashboardPage() {
         <StatTile icon={Activity} label="Gasto total" value={profile.metrics.tdee} hint="kcal/día" />
       </div>
 
-      <HydrationCard profile={profile} />
+      <HydrationCard
+        goalMl={profile.water_goal_ml ?? profile.metrics.suggested_water_ml}
+        date={today}
+      />
 
       {isLose ? <WeightProgress profile={profile} /> : <MaintainCard />}
 
@@ -229,37 +232,6 @@ function StatTile({
       <p className="text-xs font-medium text-ink">{label}</p>
       <p className="text-xs text-muted">{hint}</p>
     </div>
-  )
-}
-
-function HydrationCard({ profile }: { profile: Profile }) {
-  const goalMl = profile.water_goal_ml ?? profile.metrics?.suggested_water_ml ?? 0
-  if (!goalMl) return null
-  const liters = (goalMl / 1000).toFixed(goalMl % 1000 === 0 ? 0 : 1)
-  const glasses = Math.round(goalMl / 250)
-
-  return (
-    <section className="mt-4 rounded-2xl border border-line bg-surface p-5 shadow-soft">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <span className="grid h-9 w-9 place-items-center rounded-lg bg-sky-500/12 text-sky-500">
-            <Droplets size={17} strokeWidth={2.25} />
-          </span>
-          <div>
-            <h2 className="text-sm font-semibold text-ink">Hidratación</h2>
-            <p className="text-xs text-muted">≈ {glasses} vasos al día</p>
-          </div>
-        </div>
-        <p className="display text-2xl font-semibold tabular-nums text-ink">
-          {liters}
-          <span className="text-base font-normal text-muted"> L</span>
-        </p>
-      </div>
-      <div className="mt-4 h-2 overflow-hidden rounded-full bg-surface-2">
-        <div className="h-full rounded-full bg-sky-500/70" style={{ width: '0%' }} />
-      </div>
-      <p className="mt-2 text-xs text-muted">Registro de consumo diario, pronto.</p>
-    </section>
   )
 }
 

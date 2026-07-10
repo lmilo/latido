@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import ExerciseEntry, WeightLog
+from .models import ExerciseEntry, WaterLog, WeightLog
 
 
 @admin.register(WeightLog)
@@ -16,3 +16,10 @@ class ExerciseEntryAdmin(admin.ModelAdmin):
     list_filter = ("activity_type", "date")
     search_fields = ("user__email",)
     readonly_fields = ("calories_kcal",)
+
+
+@admin.register(WaterLog)
+class WaterLogAdmin(admin.ModelAdmin):
+    list_display = ("user", "date", "amount_ml")
+    list_filter = ("date",)
+    search_fields = ("user__email",)

@@ -55,6 +55,26 @@ class WeightApiTests(APITestCase):
         self.assertEqual(self.profile.current_weight_kg, Decimal("79.0"))
 
 
+class WaterApiTests(APITestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(email="w@saludable.co", password="ClaveSegura123")
+        self.client.force_authenticate(self.user)
+
+    def test_registrar_y_listar_agua_del_dia(self):
+        for _ in range(3):
+            self.client.post(reverse("water-list"), {"date": "2026-07-09", "amount_ml": 250})
+        listado = self.client.get(reverse("water-list"), {"date": "2026-07-09"})
+        self.assertEqual(len(listado.data), 3)
+        self.assertEqual(sum(e["amount_ml"] for e in listado.data), 750)
+
+    def test_scoping_por_usuario(self):
+        self.client.post(reverse("water-list"), {"date": "2026-07-09", "amount_ml": 250})
+        otro = User.objects.create_user(email="w2@saludable.co", password="ClaveSegura123")
+        self.client.force_authenticate(otro)
+        listado = self.client.get(reverse("water-list"))
+        self.assertEqual(len(listado.data), 0)
+
+
 class ExerciseApiTests(APITestCase):
     def setUp(self):
         self.user = User.objects.create_user(email="b@saludable.co", password="ClaveSegura123")

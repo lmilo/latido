@@ -3,8 +3,12 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .activities import ActivityType
-from .models import ExerciseEntry, WeightLog
-from .serializers import ExerciseEntrySerializer, WeightLogSerializer
+from .models import ExerciseEntry, WaterLog, WeightLog
+from .serializers import (
+    ExerciseEntrySerializer,
+    WaterLogSerializer,
+    WeightLogSerializer,
+)
 
 
 class WeightLogListCreateView(generics.ListCreateAPIView):
@@ -37,6 +41,24 @@ class ExerciseDestroyView(generics.DestroyAPIView):
 
     def get_queryset(self):
         return ExerciseEntry.objects.filter(user=self.request.user)
+
+
+class WaterListCreateView(generics.ListCreateAPIView):
+    serializer_class = WaterLogSerializer
+
+    def get_queryset(self):
+        qs = WaterLog.objects.filter(user=self.request.user)
+        date = self.request.query_params.get("date")
+        if date:
+            qs = qs.filter(date=date)
+        return qs
+
+
+class WaterDestroyView(generics.DestroyAPIView):
+    serializer_class = WaterLogSerializer
+
+    def get_queryset(self):
+        return WaterLog.objects.filter(user=self.request.user)
 
 
 class ActivityTypesView(APIView):

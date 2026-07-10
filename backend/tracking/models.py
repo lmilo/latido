@@ -26,6 +26,26 @@ class WeightLog(models.Model):
         return f"{self.user.email} · {self.date} · {self.weight_kg} kg"
 
 
+class WaterLog(models.Model):
+    """Cada registro es un vaso/porción de agua consumida en una fecha."""
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="water_logs"
+    )
+    date = models.DateField()
+    amount_ml = models.PositiveIntegerField("cantidad (ml)")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "registro de agua"
+        verbose_name_plural = "registros de agua"
+        ordering = ("date", "created_at")
+        indexes = [models.Index(fields=["user", "date"])]
+
+    def __str__(self):
+        return f"{self.user.email} · {self.date} · {self.amount_ml} ml"
+
+
 class ExerciseEntry(models.Model):
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="exercise_entries"
