@@ -77,8 +77,8 @@ class SearchAndCacheTests(APITestCase):
 
 class MealApiTests(APITestCase):
     def setUp(self):
-        self.user = User.objects.create_user(email="camilo@saludable.co", password="ClaveSegura123")
-        self.other = User.objects.create_user(email="otro@saludable.co", password="ClaveSegura123")
+        self.user = User.objects.create_user(email="ana@example.com", password="ClaveSegura123")
+        self.other = User.objects.create_user(email="otro@example.com", password="ClaveSegura123")
         self.client.force_authenticate(self.user)
         self.food = Food.objects.create(
             name="Bandeja paisa", source=FoodSource.LOCAL, is_curated=True,

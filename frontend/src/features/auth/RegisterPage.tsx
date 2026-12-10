@@ -46,7 +46,7 @@ export function RegisterPage() {
           autoComplete="name"
           value={fullName}
           onChange={(e) => setFullName(e.target.value)}
-          placeholder="Camilo Rincón"
+          placeholder="Ana Pérez"
         />
         <Field
           label="Correo electrónico"

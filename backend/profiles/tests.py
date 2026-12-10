@@ -73,7 +73,7 @@ class HealthCalcTests(SimpleTestCase):
 class ProfileApiTests(APITestCase):
     def setUp(self):
         self.user = User.objects.create_user(
-            email="camilo@saludable.co", password="SaludableSegura123"
+            email="ana@example.com", password="SaludableSegura123"
         )
         self.client.force_authenticate(self.user)
         self.url = reverse("profile")
@@ -147,3 +147,16 @@ class ProfileApiTests(APITestCase):
         self.client.force_authenticate(user=None)
         response = self.client.get(self.url)
         self.assertEqual(response.status_code, 401)
+
+
+class PerfilAislamientoTests(APITestCase):
+    def test_cada_usuario_ve_solo_su_perfil(self):
+        a = User.objects.create_user(email="ana@example.com", password="ClaveSegura123")
+        b = User.objects.create_user(email="beto@example.com", password="ClaveSegura123")
+        self.client.force_authenticate(a)
+        self.client.patch(reverse("profile"), {"sex": "F", "height_cm": 165}, format="json")
+        self.client.force_authenticate(b)
+        response = self.client.get(reverse("profile"))
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(response.data["is_complete"])
+        self.assertNotEqual(response.data.get("sex"), "F")

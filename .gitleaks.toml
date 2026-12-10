@@ -1,0 +1,6 @@
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Contraseñas ficticias en fixtures de tests"
+paths = ['''backend/.*/tests\.py''', '''frontend/src/.*\.test\.tsx?''']

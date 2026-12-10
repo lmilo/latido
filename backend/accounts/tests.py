@@ -11,8 +11,8 @@ class AuthFlowTests(APITestCase):
         self.login_url = reverse("login")
         self.me_url = reverse("me")
         self.valid_payload = {
-            "email": "camilo@saludable.co",
-            "full_name": "Camilo Rincón",
+            "email": "ana@example.com",
+            "full_name": "Ana Pérez",
             "password": "SaludableSegura123",
         }
 

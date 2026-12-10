@@ -1,5 +1,7 @@
 # Latido
 
+> **Aviso:** Latido no es una herramienta médica. Las cifras (IMC, metabolismo, calorías) son orientativas y no reemplazan el consejo de un profesional de la salud o nutrición.
+
 App de bienestar integral enfocada en LATAM: comida, peso, ejercicio e hidratación, con una experiencia que se adapta a *tu* razón para estar aquí.
 
 > Ver el plan completo (idea de negocio, producto, técnico, roadmap) en [`docs/plan.md`](docs/plan.md).
@@ -13,7 +15,7 @@ App de bienestar integral enfocada en LATAM: comida, peso, ejercicio e hidrataci
 - **Hidratación** ✅ Registro diario de agua.
 - **Ajustes** ✅ Perfil editable (objetivo, datos, unidades kg/lb, hábitos).
 
-Próximo: registro por lenguaje natural con IA, premium, y pulido PWA.
+Pendiente: registro por lenguaje natural con IA, premium, y pulido PWA.
 
 ## Stack
 
@@ -27,7 +29,7 @@ Próximo: registro por lenguaje natural con IA, premium, y pulido PWA.
 ## Estructura
 
 ```
-saludable/
+latido/
 ├── docker-compose.yml      # Postgres + backend
 ├── .env                    # secretos locales (NO se versiona)
 ├── .env.example            # plantilla de variables
@@ -60,7 +62,7 @@ python3 -c "from django.core.management.utils import get_random_secret_key; prin
 
 ```bash
 docker compose up -d db backend      # levanta Postgres + API con migraciones
-# API en http://localhost:8000  ·  admin en http://localhost:8000/admin/
+# API en http://localhost:8140  ·  admin en http://localhost:8140/admin/
 ```
 
 Crear un superusuario para el admin (curaduría de alimentos, Fase 2):
@@ -75,7 +77,7 @@ docker compose run --rm backend python manage.py createsuperuser
 cd frontend
 cp .env.example .env
 npm install
-npm run dev                          # http://localhost:5173
+npm run dev                          # http://localhost:5184
 ```
 
 ## API de autenticación
@@ -88,7 +90,7 @@ npm run dev                          # http://localhost:5173
 | `GET`  | `/api/auth/me/`       | Perfil del usuario autenticado (requiere `Bearer`) |
 | `GET`  | `/api/health/`        | Healthcheck |
 
-Cuenta demo sembrada en desarrollo: `demo@saludable.co` / `SaludableSegura123`.
+Cuenta demo ficticia: `python manage.py seed_demo` crea `demo@example.com` / `LatidoDemo2026`.
 
 ## Pruebas
 
@@ -96,8 +98,8 @@ Cuenta demo sembrada en desarrollo: `demo@saludable.co` / `SaludableSegura123`.
 # Backend
 docker compose run --rm backend python manage.py test
 
-# Frontend (typecheck + build)
-cd frontend && npm run build
+# Frontend (Vitest + typecheck + build)
+cd frontend && npm test && npm run build
 ```
 
 ## Notas técnicas
@@ -105,3 +107,10 @@ cd frontend && npm run build
 - **User custom** con `email` como identificador (sin `username`). Definido desde el inicio porque migrar el modelo de usuario después es costoso.
 - **JWT en `localStorage`** (vía Zustand persist) por simplicidad de PWA; el `access` se refresca solo ante un 401. Endurecer a cookies `httpOnly` es un candidato para más adelante.
 - Datos de salud sensibles: pendiente consentimiento explícito + Ley 1581 (Colombia) antes de producción.
+
+<details>
+<summary>English summary</summary>
+
+**Latido** is a wellness PWA for Latin America: meal logging (local Latin foods + Open Food Facts), weight trend, exercise (kcal by MET), and hydration, personalised by the user's reason for using it. Stack: React + Vite + TypeScript (frontend, Vitest), Django REST + JWT (backend), PostgreSQL 16, Docker Compose. Local ports: API 8140, web 5184. Phases 0-3 are done; AI natural-language logging, premium and PWA polish are pending. It is **not** a medical tool. All demo data is fictitious.
+
+</details>
