@@ -6,6 +6,16 @@ App de bienestar integral enfocada en LATAM: comida, peso, ejercicio e hidrataci
 
 > Ver el plan completo (idea de negocio, producto, técnico, roadmap) en [`docs/plan.md`](docs/plan.md).
 
+## Capturas
+
+<p>
+  <img src="docs/img/panel.png" alt="Panel diario" width="280">
+  <img src="docs/img/peso.png" alt="Peso con gráfica de tendencia" width="280">
+  <img src="docs/img/movil.png" alt="Vista móvil" width="200">
+</p>
+
+Todos los datos de las capturas son ficticios.
+
 ## Estado
 
 - **Fase 0 — Fundaciones** ✅ Monorepo, Docker Compose (Django + Postgres), PWA React + Vite, auth email + contraseña con JWT, CI básico.
