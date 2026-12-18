@@ -48,7 +48,9 @@ def build_export(user) -> dict:
             "full_name": user.full_name,
             "date_joined": user.date_joined.isoformat(),
         },
-        "autorizaciones": _rows(user.consents.order_by("accepted_at"), "policy_version", "accepted_at"),
+        "autorizaciones": _rows(
+            user.consents.order_by("accepted_at"), "scope", "policy_version", "accepted_at", "revoked_at"
+        ),
         "perfil": {f: _plain(getattr(profile, f)) for f in PROFILE_FIELDS} if profile else None,
         "pesos": _rows(WeightLog.objects.filter(user=user).order_by("date"), "date", "weight_kg"),
         "comidas": [

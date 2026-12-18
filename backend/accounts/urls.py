@@ -1,6 +1,7 @@
 from django.urls import path
 
 from .views import (
+    AiPhotoConsentView,
     ConsentView,
     ExportView,
     LoginView,
@@ -18,4 +19,5 @@ urlpatterns = [
     path("me/", MeView.as_view(), name="me"),
     path("me/export/", ExportView.as_view(), name="me-export"),
     path("consent/", ConsentView.as_view(), name="consent"),
+    path("consent/ai-photos/", AiPhotoConsentView.as_view(), name="consent-ai-photos"),
 ]

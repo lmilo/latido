@@ -118,6 +118,8 @@ REST_FRAMEWORK = {
         "register": env("THROTTLE_REGISTER", default="10/hour"),
         "refresh": env("THROTTLE_REFRESH", default="30/min"),
         "food_search": env("THROTTLE_FOOD_SEARCH", default="60/min"),
+        # La capa gratuita de Gemini tiene cupo diario por proyecto.
+        "meal_photo": env("THROTTLE_MEAL_PHOTO", default="30/day"),
     },
 }
 
@@ -133,6 +135,19 @@ SIMPLE_JWT = {
 # Cambiarla obliga a todas las cuentas a aceptar de nuevo la política
 # (frontend/src/features/legal/PrivacyPage.tsx debe decir la misma fecha).
 PRIVACY_POLICY_VERSION = "2026-12-17"
+# Versión del texto que autoriza enviar fotos al proveedor de IA. Cambiarla
+# vuelve a pedir esa autorización, sin tocar la de datos de salud.
+AI_PHOTO_CONSENT_VERSION = "2026-12-17"
+
+# === Lectura de fotos de comida ===
+# "gemini" en producción; "fake" para desarrollo y pruebas sin clave; vacío
+# apaga la función (el endpoint responde 503).
+AI_PROVIDER = env("AI_PROVIDER", default="")
+GEMINI_API_KEY = env("GEMINI_API_KEY", default="")
+GEMINI_MODEL = env("GEMINI_MODEL", default="gemini-3.8-flash")
+# Las subidas de hasta 5 MB quedan en memoria y no tocan el disco: la foto de
+# comida nunca se escribe (el endpoint rechaza más de 4 MB).
+FILE_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024
 
 # === CORS ===
 CORS_ALLOWED_ORIGINS = env.list(

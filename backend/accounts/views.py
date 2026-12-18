@@ -15,11 +15,13 @@ from rest_framework_simplejwt.views import (
 from .export import build_export
 from .models import Consent
 from .serializers import (
+    AiPhotoConsentSerializer,
     ConsentSerializer,
     DeleteAccountSerializer,
     EmailTokenObtainPairSerializer,
     RegisterSerializer,
     UserSerializer,
+    has_ai_photo_consent,
 )
 from .throttles import LoginEmailThrottle
 
@@ -114,6 +116,30 @@ class ConsentView(generics.GenericAPIView):
         Consent.objects.get_or_create(
             user=request.user, policy_version=settings.PRIVACY_POLICY_VERSION
         )
+        return Response(UserSerializer(request.user).data)
+
+
+class AiPhotoConsentView(generics.GenericAPIView):
+    """POST autoriza enviar fotos de comida al proveedor de IA; DELETE revoca.
+    Es una finalidad aparte y opcional: sin ella se registra igual, a mano."""
+
+    serializer_class = AiPhotoConsentSerializer
+
+    def post(self, request):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        if not has_ai_photo_consent(request.user):
+            Consent.objects.create(
+                user=request.user,
+                scope=Consent.Scope.AI_PHOTOS,
+                policy_version=settings.AI_PHOTO_CONSENT_VERSION,
+            )
+        return Response(UserSerializer(request.user).data)
+
+    def delete(self, request):
+        Consent.objects.filter(
+            user=request.user, scope=Consent.Scope.AI_PHOTOS, revoked_at__isnull=True
+        ).update(revoked_at=timezone.now())
         return Response(UserSerializer(request.user).data)
 
 

@@ -12,7 +12,19 @@ User = get_user_model()
 
 def has_current_consent(user) -> bool:
     return Consent.objects.filter(
-        user=user, policy_version=settings.PRIVACY_POLICY_VERSION
+        user=user,
+        scope=Consent.Scope.HEALTH_DATA,
+        policy_version=settings.PRIVACY_POLICY_VERSION,
+        revoked_at__isnull=True,
+    ).exists()
+
+
+def has_ai_photo_consent(user) -> bool:
+    return Consent.objects.filter(
+        user=user,
+        scope=Consent.Scope.AI_PHOTOS,
+        policy_version=settings.AI_PHOTO_CONSENT_VERSION,
+        revoked_at__isnull=True,
     ).exists()
 
 
@@ -20,14 +32,19 @@ class UserSerializer(serializers.ModelSerializer):
     # False si la persona no ha aceptado la versión vigente de la política:
     # el cliente le pide la autorización antes de mostrar sus datos.
     consent_current = serializers.SerializerMethodField()
+    # Autorización aparte y opcional para enviar fotos al proveedor de IA.
+    ai_photo_consent = serializers.SerializerMethodField()
 
     class Meta:
         model = User
-        fields = ("id", "email", "full_name", "date_joined", "consent_current")
+        fields = ("id", "email", "full_name", "date_joined", "consent_current", "ai_photo_consent")
         read_only_fields = fields
 
     def get_consent_current(self, user) -> bool:
         return has_current_consent(user)
+
+    def get_ai_photo_consent(self, user) -> bool:
+        return has_ai_photo_consent(user)
 
 
 class RegisterSerializer(serializers.ModelSerializer):
@@ -69,6 +86,17 @@ class ConsentSerializer(serializers.Serializer):
 
     def validate_accepts_health_data(self, value):
         return RegisterSerializer().validate_accepts_health_data(value)
+
+
+class AiPhotoConsentSerializer(serializers.Serializer):
+    accepts_ai_photos = serializers.BooleanField()
+
+    def validate_accepts_ai_photos(self, value):
+        if value is not True:
+            raise serializers.ValidationError(
+                "Para leer fotos necesitamos tu autorización. Puedes registrar sin fotos."
+            )
+        return value
 
 
 class DeleteAccountSerializer(serializers.Serializer):
