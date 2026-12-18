@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, Minus, Plus } from 'lucide-react'
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router'
 import { useProfile } from '@/features/profile/api'
 import { todayLocal } from '@/lib/date'
 import { ACTIVITIES, estimateKcal } from './activities'

@@ -1,6 +1,6 @@
 import { ArrowLeft, Camera, ChevronRight, Loader2, Search, Sparkles } from 'lucide-react'
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router'
 import { useDebouncedValue } from '@/lib/useDebouncedValue'
 import { useFoodSearch } from './api'
 import { PortionSheet } from './PortionSheet'

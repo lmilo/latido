@@ -1,6 +1,6 @@
 import { ArrowLeft, TriangleAlert } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router'
 import { ThemeToggle } from '@/components/ThemeToggle'
 import { PRIVACY_POLICY_VERSION } from './policy'
 

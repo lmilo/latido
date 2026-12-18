@@ -1,7 +1,7 @@
 import { useMutation } from '@tanstack/react-query'
 import { TriangleAlert } from 'lucide-react'
 import { type FormEvent, useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router'
 import { deleteAccount } from '@/features/auth/api'
 import { parseAuthError } from '@/features/auth/authError'
 import { useAuthStore } from '@/stores/auth'

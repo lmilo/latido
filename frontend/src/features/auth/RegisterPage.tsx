@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query'
 import { type FormEvent, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router'
 import { ConsentCheckbox } from '@/features/legal/ConsentCheckbox'
 import { useAuthStore } from '@/stores/auth'
 import { register } from './api'

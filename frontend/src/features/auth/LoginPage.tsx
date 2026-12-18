@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query'
 import { type FormEvent, useState } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router'
 import { useAuthStore } from '@/stores/auth'
 import { login } from './api'
 import { AuthShell, Field, SubmitButton } from './AuthShell'

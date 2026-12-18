@@ -18,7 +18,7 @@ import {
   Watch,
   Wheat,
 } from 'lucide-react'
-import { Link, Navigate } from 'react-router-dom'
+import { Link, Navigate } from 'react-router'
 import { Logo } from '@/components/Logo'
 import { ThemeToggle } from '@/components/ThemeToggle'
 import { todayLocal, useMeals } from '@/features/nutrition/api'

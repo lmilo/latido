@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query'
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import { setAiPhotoConsent } from '@/features/auth/api'
 import { useAuthStore } from '@/stores/auth'
 import { Row } from './SettingsUI'

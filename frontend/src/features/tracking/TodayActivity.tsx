@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Dumbbell, Trash2 } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import { ACTIVITY_ICON, ACTIVITY_LABEL } from './activities'
 import { deleteExercise, useExercises } from './api'
 

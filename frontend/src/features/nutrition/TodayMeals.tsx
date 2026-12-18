@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Trash2, UtensilsCrossed } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import { deleteMeal } from './api'
 import { MEAL_TYPES } from './mealTypes'
 import type { MealEntry } from './types'

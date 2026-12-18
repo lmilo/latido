@@ -1,5 +1,5 @@
 import { Dumbbell, Scale } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import { MEAL_TYPES } from '@/features/nutrition/mealTypes'
 import type { MealEntry, MealType } from '@/features/nutrition/types'
 import type { WeightUnit } from '@/features/profile/types'

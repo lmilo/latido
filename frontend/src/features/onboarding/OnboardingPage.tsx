@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
-import { Navigate, useNavigate } from 'react-router-dom'
+import { Navigate, useNavigate } from 'react-router'
 import { parseAuthError } from '@/features/auth/authError'
 import { updateProfile, useProfile } from '@/features/profile/api'
 import {
