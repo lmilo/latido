@@ -1,5 +1,5 @@
-import { api } from '@/lib/api'
-import type { User } from '@/stores/auth'
+import { api, revokeRefresh } from '@/lib/api'
+import { type User, useAuthStore } from '@/stores/auth'
 
 export interface AuthResponse {
   access: string
@@ -31,4 +31,12 @@ export async function register(payload: RegisterPayload): Promise<AuthResponse> 
 export async function fetchMe(): Promise<User> {
   const { data } = await api.get<User>('/auth/me/')
   return data
+}
+
+/** Cierra la sesión: revoca el refresh en el servidor y limpia el dispositivo.
+ * Si la red falla, la sesión local se cierra igual. */
+export async function signOut(): Promise<void> {
+  const { refresh, logout } = useAuthStore.getState()
+  if (refresh) await revokeRefresh(refresh).catch(() => {})
+  logout()
 }

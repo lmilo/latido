@@ -11,6 +11,7 @@ import {
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ThemeToggle } from '@/components/ThemeToggle'
+import { signOut } from '@/features/auth/api'
 import { parseAuthError } from '@/features/auth/authError'
 import { updateProfile, useProfile } from '@/features/profile/api'
 import {
@@ -79,7 +80,6 @@ export function SettingsPage() {
 function SettingsForm({ profile }: { profile: Profile }) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const logout = useAuthStore((s) => s.logout)
   const user = useAuthStore((s) => s.user)
 
   const [initial] = useState(() => initForm(profile))
@@ -258,7 +258,7 @@ function SettingsForm({ profile }: { profile: Profile }) {
         </Row>
         <button
           type="button"
-          onClick={logout}
+          onClick={() => void signOut()}
           className="flex w-full items-center gap-2 py-3.5 text-sm font-semibold text-terracotta transition hover:opacity-80"
         >
           <LogOut size={16} strokeWidth={2.25} />

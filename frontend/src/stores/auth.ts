@@ -21,7 +21,7 @@ interface AuthState {
   user: User | null
   isAuthenticated: boolean
   setSession: (session: Session) => void
-  setAccess: (access: string) => void
+  setAccess: (access: string, refresh?: string) => void
   setUser: (user: User) => void
   logout: () => void
 }
@@ -38,7 +38,8 @@ export const useAuthStore = create<AuthState>()(
         queryClient.clear()
         set({ access, refresh, user, isAuthenticated: true })
       },
-      setAccess: (access) => set({ access }),
+      setAccess: (access, refresh) =>
+        set((s) => ({ access, refresh: refresh ?? s.refresh })),
       setUser: (user) => set({ user }),
       logout: () => {
         queryClient.clear()

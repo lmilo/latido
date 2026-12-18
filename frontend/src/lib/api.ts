@@ -22,13 +22,19 @@ const refreshClient = axios.create({ baseURL })
 
 let refreshing: Promise<string | null> | null = null
 
+export async function revokeRefresh(refresh: string): Promise<void> {
+  await refreshClient.post('/auth/logout/', { refresh }, { timeout: 5000 })
+}
+
 async function refreshAccessToken(): Promise<string | null> {
   const { refresh, setAccess, logout } = useAuthStore.getState()
   if (!refresh) return null
 
   try {
     const { data } = await refreshClient.post('/auth/refresh/', { refresh })
-    setAccess(data.access)
+    // El servidor rota el refresh y pone el anterior en lista negra:
+    // hay que guardar el nuevo o la próxima renovación falla.
+    setAccess(data.access, data.refresh)
     return data.access
   } catch {
     logout()

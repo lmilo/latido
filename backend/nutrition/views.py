@@ -1,5 +1,6 @@
 from rest_framework import generics
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
 
 from profiles.limits import parse_date_param
 
@@ -13,6 +14,8 @@ class FoodSearchView(generics.GenericAPIView):
     Food Facts, cacheando los resultados. Degrada a solo local si OFF falla."""
 
     serializer_class = FoodSerializer
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "food_search"
 
     def get(self, request):
         query = request.query_params.get("q", "").strip()

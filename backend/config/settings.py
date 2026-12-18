@@ -25,6 +25,7 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     # Terceros
     "rest_framework",
+    "rest_framework_simplejwt.token_blacklist",
     "corsheaders",
     # Locales
     "accounts",
@@ -101,6 +102,17 @@ REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": (
         "rest_framework.permissions.IsAuthenticated",
     ),
+    # Los throttles usan la caché "default" (LocMem: por proceso). Con varios
+    # workers de gunicorn hace falta una caché compartida (Redis o BD). Detrás
+    # de un proxy, DRF_NUM_PROXIES evita que todos compartan la IP del proxy.
+    "NUM_PROXIES": env.int("DRF_NUM_PROXIES", default=None),
+    "DEFAULT_THROTTLE_RATES": {
+        "login": env("THROTTLE_LOGIN", default="10/min"),
+        "login_email": env("THROTTLE_LOGIN_EMAIL", default="20/hour"),
+        "register": env("THROTTLE_REGISTER", default="10/hour"),
+        "refresh": env("THROTTLE_REFRESH", default="30/min"),
+        "food_search": env("THROTTLE_FOOD_SEARCH", default="60/min"),
+    },
 }
 
 # === Simple JWT ===
@@ -108,7 +120,7 @@ SIMPLE_JWT = {
     "ACCESS_TOKEN_LIFETIME": timedelta(minutes=env.int("JWT_ACCESS_MINUTES", default=30)),
     "REFRESH_TOKEN_LIFETIME": timedelta(days=env.int("JWT_REFRESH_DAYS", default=7)),
     "ROTATE_REFRESH_TOKENS": True,
-    "BLACKLIST_AFTER_ROTATION": False,
+    "BLACKLIST_AFTER_ROTATION": True,
 }
 
 # === CORS ===
