@@ -57,11 +57,19 @@ export function Field({
   )
 }
 
-export function SubmitButton({ loading, children }: { loading: boolean; children: ReactNode }) {
+export function SubmitButton({
+  loading,
+  disabled = false,
+  children,
+}: {
+  loading: boolean
+  disabled?: boolean
+  children: ReactNode
+}) {
   return (
     <button
       type="submit"
-      disabled={loading}
+      disabled={loading || disabled}
       className="w-full rounded-xl bg-brand-strong px-4 py-2.5 font-semibold text-on-brand shadow-soft transition duration-200 ease-out-expo hover:brightness-[1.06] focus:outline-none focus:ring-4 focus:ring-brand/25 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
     >
       {loading ? 'Un momento…' : children}

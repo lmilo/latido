@@ -1,7 +1,15 @@
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.urls import reverse
 from rest_framework.test import APITestCase
+
+from nutrition.models import Food, MealEntry
+from profiles.models import Profile
+from tracking.models import WeightLog
+
+from .models import Consent
+from .testing import make_user
 
 User = get_user_model()
 
@@ -16,6 +24,7 @@ class AuthFlowTests(APITestCase):
             "email": "ana@example.com",
             "full_name": "Ana Pérez",
             "password": "SaludableSegura123",
+            "accepts_health_data": True,
         }
 
     def test_registro_crea_usuario_y_devuelve_tokens(self):
@@ -108,7 +117,7 @@ class CerrarSesionTests(APITestCase):
     def setUp(self):
         cache.clear()
         self.addCleanup(cache.clear)
-        User.objects.create_user(email="ana@example.com", password="SaludableSegura123")
+        make_user(email="ana@example.com", password="SaludableSegura123")
         tokens = self.client.post(
             reverse("login"), {"email": "ana@example.com", "password": "SaludableSegura123"}
         ).data
@@ -125,4 +134,102 @@ class CerrarSesionTests(APITestCase):
         self.assertEqual(primero.status_code, 200)
         self.assertIn("refresh", primero.data)  # rota
         reuso = self.client.post(reverse("token_refresh"), {"refresh": self.refresh})
+        self.assertEqual(reuso.status_code, 401)
+
+
+class ConsentimientoTests(APITestCase):
+    def setUp(self):
+        cache.clear()
+        self.addCleanup(cache.clear)
+
+    def test_registro_sin_autorizacion_se_rechaza(self):
+        for valor in (False, None):
+            with self.subTest(valor=valor):
+                payload = {"email": f"x{valor}@example.com", "password": "SaludableSegura123"}
+                if valor is not None:
+                    payload["accepts_health_data"] = valor
+                response = self.client.post(reverse("register"), payload, format="json")
+                self.assertEqual(response.status_code, 400)
+                self.assertIn("accepts_health_data", response.data)
+        self.assertFalse(User.objects.exists())
+
+    def test_registro_guarda_la_version_aceptada(self):
+        response = self.client.post(
+            reverse("register"),
+            {"email": "ana@example.com", "password": "SaludableSegura123", "accepts_health_data": True},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 201)
+        self.assertTrue(response.data["user"]["consent_current"])
+        consent = Consent.objects.get(user__email="ana@example.com")
+        self.assertEqual(consent.policy_version, settings.PRIVACY_POLICY_VERSION)
+
+    def test_sin_autorizacion_vigente_no_hay_datos_de_salud(self):
+        user = User.objects.create_user(email="vieja@example.com", password="SaludableSegura123")
+        self.client.force_authenticate(user)
+        self.assertEqual(self.client.get(reverse("profile")).status_code, 403)
+        self.assertEqual(self.client.get(reverse("weight-list")).status_code, 403)
+        # La cuenta sí: puede ver que le falta aceptar y hacerlo.
+        me = self.client.get(reverse("me"))
+        self.assertEqual(me.status_code, 200)
+        self.assertFalse(me.data["consent_current"])
+        aceptar = self.client.post(reverse("consent"), {"accepts_health_data": True}, format="json")
+        self.assertTrue(aceptar.data["consent_current"])
+        self.assertEqual(self.client.get(reverse("profile")).status_code, 200)
+
+    def test_cambio_de_politica_pide_aceptar_de_nuevo(self):
+        user = make_user(email="ana@example.com", password="SaludableSegura123")
+        self.client.force_authenticate(user)
+        with self.settings(PRIVACY_POLICY_VERSION="2099-01-01"):
+            self.assertEqual(self.client.get(reverse("profile")).status_code, 403)
+
+
+class ExportarYBorrarTests(APITestCase):
+    def setUp(self):
+        cache.clear()
+        self.addCleanup(cache.clear)
+        self.user = make_user(email="ana@example.com", password="SaludableSegura123")
+        self.otro = make_user(email="otro@example.com", password="SaludableSegura123")
+        Profile.objects.create(user=self.user, height_cm=163, current_weight_kg="72.0")
+        food = Food.objects.create(name="Arepa", energy_kcal_100g=220)
+        MealEntry.objects.create(user=self.user, date="2026-12-01", meal_type="cena", food=food, quantity_g=80)
+        WeightLog.objects.create(user=self.user, date="2026-12-01", weight_kg="72.0")
+        WeightLog.objects.create(user=self.otro, date="2026-12-01", weight_kg="90.0")
+        self.client.force_authenticate(self.user)
+
+    def test_exporta_solo_sus_datos(self):
+        response = self.client.get(reverse("me-export"))
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("attachment", response["Content-Disposition"])
+        data = response.data
+        self.assertEqual(data["cuenta"]["email"], "ana@example.com")
+        self.assertEqual(data["perfil"]["height_cm"], 163)
+        self.assertEqual([p["weight_kg"] for p in data["pesos"]], ["72.0"])
+        self.assertEqual(data["comidas"][0]["food"], "Arepa")
+        self.assertEqual(len(data["autorizaciones"]), 1)
+
+    def test_borrar_exige_la_contrasena(self):
+        response = self.client.delete(reverse("me"), {"password": "otra"}, format="json")
+        self.assertEqual(response.status_code, 400)
+        self.assertTrue(User.objects.filter(pk=self.user.pk).exists())
+
+    def test_borrar_elimina_la_cuenta_y_sus_datos_y_nada_mas(self):
+        response = self.client.delete(reverse("me"), {"password": "SaludableSegura123"}, format="json")
+        self.assertEqual(response.status_code, 204)
+        self.assertFalse(User.objects.filter(pk=self.user.pk).exists())
+        self.assertFalse(WeightLog.objects.filter(user_id=self.user.pk).exists())
+        self.assertFalse(MealEntry.objects.filter(user_id=self.user.pk).exists())
+        self.assertFalse(Consent.objects.filter(user_id=self.user.pk).exists())
+        self.assertEqual(WeightLog.objects.filter(user=self.otro).count(), 1)
+        self.assertTrue(Food.objects.filter(name="Arepa").exists())
+
+    def test_tras_borrar_el_refresh_ya_no_sirve(self):
+        self.client.force_authenticate(None)
+        tokens = self.client.post(
+            reverse("login"), {"email": "ana@example.com", "password": "SaludableSegura123"}
+        ).data
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {tokens['access']}")
+        self.client.delete(reverse("me"), {"password": "SaludableSegura123"}, format="json")
+        self.client.credentials()
+        reuso = self.client.post(reverse("token_refresh"), {"refresh": tokens["refresh"]})
         self.assertEqual(reuso.status_code, 401)

@@ -101,6 +101,7 @@ REST_FRAMEWORK = {
     ),
     "DEFAULT_PERMISSION_CLASSES": (
         "rest_framework.permissions.IsAuthenticated",
+        "accounts.permissions.HasCurrentConsent",
     ),
     # Los throttles usan la caché "default" (LocMem: por proceso). Con varios
     # workers de gunicorn hace falta una caché compartida (Redis o BD). Detrás
@@ -122,6 +123,11 @@ SIMPLE_JWT = {
     "ROTATE_REFRESH_TOKENS": True,
     "BLACKLIST_AFTER_ROTATION": True,
 }
+
+# === Privacidad (Ley 1581) ===
+# Cambiarla obliga a todas las cuentas a aceptar de nuevo la política
+# (frontend/src/features/legal/PrivacyPage.tsx debe decir la misma fecha).
+PRIVACY_POLICY_VERSION = "2026-12-17"
 
 # === CORS ===
 CORS_ALLOWED_ORIGINS = env.list(

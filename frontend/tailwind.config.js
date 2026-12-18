@@ -22,6 +22,8 @@ export default {
         terracotta: withAlpha('--c-terracotta'),
         olive: withAlpha('--c-olive'),
         honey: withAlpha('--c-honey'),
+        danger: withAlpha('--c-danger'),
+        'on-danger': withAlpha('--c-on-danger'),
       },
       fontFamily: {
         sans: ['"Hanken Grotesk Variable"', 'ui-sans-serif', 'system-ui', 'sans-serif'],

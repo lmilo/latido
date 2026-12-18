@@ -17,6 +17,8 @@
   --c-terracotta: 196 105 74;
   --c-olive: 126 139 79;
   --c-honey: 214 150 60;
+  --c-danger: 164 71 43; /* terracota oscura: acciones destructivas */
+  --c-on-danger: 255 255 255;
   color-scheme: light;
 }
 
@@ -34,6 +36,8 @@
   --c-terracotta: 224 138 107;
   --c-olive: 166 179 116;
   --c-honey: 226 170 90;
+  --c-danger: 224 138 107;
+  --c-on-danger: 14 21 18;
   color-scheme: dark;
 }
 

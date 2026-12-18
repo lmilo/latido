@@ -7,6 +7,8 @@ export interface User {
   email: string
   full_name: string
   date_joined: string
+  /** false si falta aceptar la versión vigente de la política (Ley 1581). */
+  consent_current?: boolean
 }
 
 interface Session {

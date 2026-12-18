@@ -16,6 +16,7 @@ export interface RegisterPayload {
   email: string
   full_name: string
   password: string
+  accepts_health_data: boolean
 }
 
 export async function login(payload: LoginPayload): Promise<AuthResponse> {
@@ -39,4 +40,25 @@ export async function signOut(): Promise<void> {
   const { refresh, logout } = useAuthStore.getState()
   if (refresh) await revokeRefresh(refresh).catch(() => {})
   logout()
+}
+
+export async function acceptConsent(): Promise<User> {
+  const { data } = await api.post<User>('/auth/consent/', { accepts_health_data: true })
+  return data
+}
+
+/** Descarga todos los datos de la cuenta como JSON (Ley 1581, art. 8). */
+export async function downloadMyData(): Promise<void> {
+  const { data, headers } = await api.get<Blob>('/auth/me/export/', { responseType: 'blob' })
+  const name = /filename="([^"]+)"/.exec(String(headers['content-disposition']))?.[1] ?? 'latido-mis-datos.json'
+  const url = URL.createObjectURL(data)
+  const a = Object.assign(document.createElement('a'), { href: url, download: name })
+  a.click()
+  URL.revokeObjectURL(url)
+}
+
+/** Borra la cuenta y todos sus datos. Después cierra la sesión local. */
+export async function deleteAccount(password: string): Promise<void> {
+  await api.delete('/auth/me/', { data: { password } })
+  useAuthStore.getState().logout()
 }

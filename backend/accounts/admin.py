@@ -1,7 +1,7 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 
-from .models import User
+from .models import Consent, User
 
 
 @admin.register(User)
@@ -29,3 +29,11 @@ class UserAdmin(BaseUserAdmin):
             },
         ),
     )
+
+
+@admin.register(Consent)
+class ConsentAdmin(admin.ModelAdmin):
+    list_display = ("user", "policy_version", "accepted_at")
+    list_filter = ("policy_version",)
+    search_fields = ("user__email",)
+    readonly_fields = ("user", "policy_version", "accepted_at")

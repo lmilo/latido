@@ -1,6 +1,7 @@
 import { useMutation } from '@tanstack/react-query'
 import { type FormEvent, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { ConsentCheckbox } from '@/features/legal/ConsentCheckbox'
 import { useAuthStore } from '@/stores/auth'
 import { register } from './api'
 import { AuthShell, Field, SubmitButton } from './AuthShell'
@@ -12,6 +13,7 @@ export function RegisterPage() {
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [consent, setConsent] = useState(false)
 
   const mutation = useMutation({
     mutationFn: register,
@@ -23,7 +25,7 @@ export function RegisterPage() {
 
   function onSubmit(e: FormEvent) {
     e.preventDefault()
-    mutation.mutate({ full_name: fullName, email, password })
+    mutation.mutate({ full_name: fullName, email, password, accepts_health_data: consent })
   }
 
   return (
@@ -68,6 +70,8 @@ export function RegisterPage() {
           placeholder="Mínimo 8 caracteres"
         />
 
+        <ConsentCheckbox checked={consent} onChange={setConsent} />
+
         {mutation.isError && (
           <p
             className="rounded-xl bg-terracotta/10 px-3 py-2 text-sm font-medium text-terracotta"
@@ -77,7 +81,9 @@ export function RegisterPage() {
           </p>
         )}
 
-        <SubmitButton loading={mutation.isPending}>Crear cuenta</SubmitButton>
+        <SubmitButton loading={mutation.isPending} disabled={!consent}>
+          Crear cuenta
+        </SubmitButton>
       </form>
     </AuthShell>
   )

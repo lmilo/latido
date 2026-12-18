@@ -11,6 +11,8 @@ from profiles.models import Profile
 from . import activities
 from .models import WeightLog
 
+from accounts.testing import make_user
+
 User = get_user_model()
 
 # Fechas relativas a hoy: la API solo acepta registros de los últimos dos años.
@@ -37,7 +39,7 @@ class MetEstimateTests(SimpleTestCase):
 
 class WeightApiTests(APITestCase):
     def setUp(self):
-        self.user = User.objects.create_user(email="a@example.com", password="ClaveSegura123")
+        self.user = make_user(email="a@example.com", password="ClaveSegura123")
         self.profile = Profile.objects.create(user=self.user, current_weight_kg=Decimal("80.0"))
         self.client.force_authenticate(self.user)
 
@@ -65,7 +67,7 @@ class WeightApiTests(APITestCase):
 
 class WaterApiTests(APITestCase):
     def setUp(self):
-        self.user = User.objects.create_user(email="w@example.com", password="ClaveSegura123")
+        self.user = make_user(email="w@example.com", password="ClaveSegura123")
         self.client.force_authenticate(self.user)
 
     def test_registrar_y_listar_agua_del_dia(self):
@@ -77,7 +79,7 @@ class WaterApiTests(APITestCase):
 
     def test_scoping_por_usuario(self):
         self.client.post(reverse("water-list"), {"date": dia(), "amount_ml": 250})
-        otro = User.objects.create_user(email="w2@example.com", password="ClaveSegura123")
+        otro = make_user(email="w2@example.com", password="ClaveSegura123")
         self.client.force_authenticate(otro)
         listado = self.client.get(reverse("water-list"))
         self.assertEqual(len(listado.data), 0)
@@ -85,7 +87,7 @@ class WaterApiTests(APITestCase):
 
 class ExerciseApiTests(APITestCase):
     def setUp(self):
-        self.user = User.objects.create_user(email="b@example.com", password="ClaveSegura123")
+        self.user = make_user(email="b@example.com", password="ClaveSegura123")
         Profile.objects.create(user=self.user, current_weight_kg=Decimal("80.0"))
         self.client.force_authenticate(self.user)
 
@@ -98,7 +100,7 @@ class ExerciseApiTests(APITestCase):
         self.assertEqual(response.data["calories_kcal"], 280)  # 3.5 * 80 * 1
 
     def test_scoping_por_usuario(self):
-        otro = User.objects.create_user(email="c@example.com", password="ClaveSegura123")
+        otro = make_user(email="c@example.com", password="ClaveSegura123")
         self.client.force_authenticate(otro)
         response = self.client.get(reverse("exercise-list"))
         self.assertEqual(len(response.data), 0)
@@ -108,8 +110,8 @@ class AislamientoEntreUsuariosTests(APITestCase):
     """Un usuario nunca ve ni borra registros de otro (IDOR)."""
 
     def setUp(self):
-        self.a = User.objects.create_user(email="ana@example.com", password="ClaveSegura123")
-        self.b = User.objects.create_user(email="beto@example.com", password="ClaveSegura123")
+        self.a = make_user(email="ana@example.com", password="ClaveSegura123")
+        self.b = make_user(email="beto@example.com", password="ClaveSegura123")
         self.client.force_authenticate(self.a)
         self.client.post(reverse("weight-list"), {"date": dia(), "weight_kg": "70.0"})
         self.client.post(reverse("water-list"), {"date": dia(), "amount_ml": 250})
@@ -136,7 +138,7 @@ class RangosDeRegistroTests(APITestCase):
     """Cada sonda del diagnóstico (docs/DIAGNOSTICO.md, I4) como test."""
 
     def setUp(self):
-        self.user = User.objects.create_user(email="rangos@example.com", password="ClaveSegura123")
+        self.user = make_user(email="rangos@example.com", password="ClaveSegura123")
         Profile.objects.create(user=self.user, current_weight_kg=Decimal("70.0"))
         self.client.force_authenticate(self.user)
 
@@ -174,7 +176,7 @@ class RangosDeRegistroTests(APITestCase):
 
 class BorrarPesoTests(APITestCase):
     def setUp(self):
-        self.user = User.objects.create_user(email="borra@example.com", password="ClaveSegura123")
+        self.user = make_user(email="borra@example.com", password="ClaveSegura123")
         self.profile = Profile.objects.create(user=self.user, current_weight_kg=Decimal("70.0"))
         self.client.force_authenticate(self.user)
 

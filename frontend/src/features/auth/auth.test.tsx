@@ -15,7 +15,13 @@ vi.mock('./api')
 const session = {
   access: 'a',
   refresh: 'r',
-  user: { id: 1, email: 'ana@example.com', full_name: 'Ana', date_joined: '2026-01-01' },
+  user: {
+    id: 1,
+    email: 'ana@example.com',
+    full_name: 'Ana',
+    date_joined: '2026-01-01',
+    consent_current: true,
+  },
 }
 
 function renderApp(initial = '/privado') {

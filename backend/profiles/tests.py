@@ -8,6 +8,8 @@ from rest_framework.test import APITestCase
 from . import health
 from .models import Profile
 
+from accounts.testing import make_user
+
 User = get_user_model()
 
 
@@ -73,7 +75,7 @@ class HealthCalcTests(SimpleTestCase):
 
 class ProfileApiTests(APITestCase):
     def setUp(self):
-        self.user = User.objects.create_user(
+        self.user = make_user(
             email="ana@example.com", password="SaludableSegura123"
         )
         self.client.force_authenticate(self.user)
@@ -152,8 +154,8 @@ class ProfileApiTests(APITestCase):
 
 class PerfilAislamientoTests(APITestCase):
     def test_cada_usuario_ve_solo_su_perfil(self):
-        a = User.objects.create_user(email="ana@example.com", password="ClaveSegura123")
-        b = User.objects.create_user(email="beto@example.com", password="ClaveSegura123")
+        a = make_user(email="ana@example.com", password="ClaveSegura123")
+        b = make_user(email="beto@example.com", password="ClaveSegura123")
         self.client.force_authenticate(a)
         self.client.patch(reverse("profile"), {"sex": "F", "height_cm": 165}, format="json")
         self.client.force_authenticate(b)
@@ -240,7 +242,7 @@ class ProfileValidationTests(APITestCase):
     }
 
     def setUp(self):
-        self.user = User.objects.create_user(email="val@example.com", password="ClaveSegura123")
+        self.user = make_user(email="val@example.com", password="ClaveSegura123")
         self.client.force_authenticate(self.user)
         self.url = reverse("profile")
 

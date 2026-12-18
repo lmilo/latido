@@ -60,6 +60,14 @@ api.interceptors.response.use(
       }
     }
 
+    // La política cambió (o falta la autorización): el servidor responde 403
+    // y la puerta de consentimiento vuelve a pedirla.
+    const detail = (error.response?.data as { detail?: string } | undefined)?.detail
+    if (error.response?.status === 403 && detail?.includes('autorización')) {
+      const { user, setUser } = useAuthStore.getState()
+      if (user) setUser({ ...user, consent_current: false })
+    }
+
     return Promise.reject(error)
   },
 )

@@ -1,6 +1,10 @@
-from rest_framework import generics, permissions
+from django.conf import settings
+from django.db import transaction
+from django.utils import timezone
+from rest_framework import generics, permissions, status
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
+from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import (
     TokenBlacklistView,
@@ -8,7 +12,11 @@ from rest_framework_simplejwt.views import (
     TokenRefreshView,
 )
 
+from .export import build_export
+from .models import Consent
 from .serializers import (
+    ConsentSerializer,
+    DeleteAccountSerializer,
     EmailTokenObtainPairSerializer,
     RegisterSerializer,
     UserSerializer,
@@ -62,9 +70,61 @@ class LogoutView(TokenBlacklistView):
 
 
 class MeView(generics.RetrieveAPIView):
-    """Datos del usuario autenticado."""
+    """Datos del usuario autenticado. DELETE borra la cuenta y todos sus
+    datos (derecho de supresión, Ley 1581 art. 8), con la contraseña como
+    confirmación."""
+
+    permission_classes = [permissions.IsAuthenticated]
 
     serializer_class = UserSerializer
 
+    def get_throttles(self):
+        # Pedir la contraseña al borrar no debe servir para adivinarla.
+        if self.request.method == "DELETE":
+            self.throttle_scope = "login"
+            return [ScopedRateThrottle()]
+        return super().get_throttles()
+
     def get_object(self):
         return self.request.user
+
+    @transaction.atomic
+    def delete(self, request):
+        serializer = DeleteAccountSerializer(data=request.data, context={"request": request})
+        serializer.is_valid(raise_exception=True)
+        user = request.user
+        for token in OutstandingToken.objects.filter(user=user):
+            BlacklistedToken.objects.get_or_create(token=token)
+        # CASCADE borra perfil, comidas, pesos, agua, ejercicio y autorizaciones.
+        user.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class ConsentView(generics.GenericAPIView):
+    """Registra la autorización de la versión vigente de la política (cuentas
+    anteriores a ella o tras un cambio de política)."""
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    serializer_class = ConsentSerializer
+
+    def post(self, request):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        Consent.objects.get_or_create(
+            user=request.user, policy_version=settings.PRIVACY_POLICY_VERSION
+        )
+        return Response(UserSerializer(request.user).data)
+
+
+class ExportView(generics.GenericAPIView):
+    """Todos los datos de la persona en JSON (derecho a conocer, art. 8)."""
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        data = build_export(request.user)
+        response = Response(data)
+        filename = f"latido-mis-datos-{timezone.localdate().isoformat()}.json"
+        response["Content-Disposition"] = f'attachment; filename="{filename}"'
+        return response

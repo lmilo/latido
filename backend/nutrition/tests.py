@@ -10,6 +10,8 @@ from rest_framework.test import APITestCase
 from . import off
 from .models import Food, FoodSource, MealEntry
 
+from accounts.testing import make_user
+
 User = get_user_model()
 
 # Fechas relativas a hoy: la API solo acepta registros de los últimos dos años.
@@ -48,7 +50,7 @@ class OffNormalizeTests(SimpleTestCase):
 
 class FoodModelTests(APITestCase):
     def test_snapshot_de_macros_al_registrar(self):
-        user = User.objects.create_user(email="a@b.co", password="ClaveSegura123")
+        user = make_user(email="a@b.co", password="ClaveSegura123")
         food = Food.objects.create(
             name="Arroz blanco cocido",
             source=FoodSource.LOCAL,
@@ -85,8 +87,8 @@ class SearchAndCacheTests(APITestCase):
 
 class MealApiTests(APITestCase):
     def setUp(self):
-        self.user = User.objects.create_user(email="ana@example.com", password="ClaveSegura123")
-        self.other = User.objects.create_user(email="otro@example.com", password="ClaveSegura123")
+        self.user = make_user(email="ana@example.com", password="ClaveSegura123")
+        self.other = make_user(email="otro@example.com", password="ClaveSegura123")
         self.client.force_authenticate(self.user)
         self.food = Food.objects.create(
             name="Bandeja paisa", source=FoodSource.LOCAL, is_curated=True,
@@ -125,7 +127,7 @@ class MealApiTests(APITestCase):
 
 class MealRangosTests(APITestCase):
     def setUp(self):
-        self.user = User.objects.create_user(email="rango@example.com", password="ClaveSegura123")
+        self.user = make_user(email="rango@example.com", password="ClaveSegura123")
         self.client.force_authenticate(self.user)
         self.food = Food.objects.create(name="Arepa", energy_kcal_100g=220)
 

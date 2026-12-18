@@ -21,6 +21,7 @@ import type {
   Sex,
   WeightUnit,
 } from '@/features/profile/types'
+import { LIMITS } from '@/lib/limits'
 import { fromKg, toKg, weightRange } from '@/lib/units'
 import {
   ContinueButton,
@@ -62,6 +63,11 @@ type StepKey =
   | 'meals'
   | 'sleep'
   | 'sleep_tracker'
+
+function underage(birthDate?: string): boolean {
+  const age = birthDate ? ageFrom(birthDate) : null
+  return age !== null && age >= 0 && age < LIMITS.ageYears.min
+}
 
 function ageFrom(birthDate: string): number | null {
   if (!birthDate) return null
@@ -225,12 +231,19 @@ export function OnboardingPage() {
         >
           <input
             type="date"
+            aria-label="Fecha de nacimiento"
+            aria-describedby="edad-minima"
             max={new Date().toISOString().slice(0, 10)}
             min="1920-01-01"
             value={state.birth_date ?? ''}
             onChange={(e) => set({ birth_date: e.target.value })}
             className="w-full rounded-2xl border border-line bg-surface px-4 py-4 text-center text-lg text-ink shadow-soft outline-none transition duration-200 ease-out-expo focus:border-brand focus:ring-4 focus:ring-brand/15"
           />
+          <p id="edad-minima" role="status" className="mt-3 text-center text-sm text-muted">
+            {underage(state.birth_date)
+              ? `Latido es para personas de ${LIMITS.ageYears.min} años o más.`
+              : ''}
+          </p>
         </StepFrame>
       )}
 
@@ -488,7 +501,7 @@ function canContinue(key: StepKey, s: OnbState, range: { min: number; max: numbe
   switch (key) {
     case 'birth_date': {
       const age = s.birth_date ? ageFrom(s.birth_date) : null
-      return age !== null && age >= 13 && age <= 100
+      return age !== null && age >= LIMITS.ageYears.min && age <= LIMITS.ageYears.max
     }
     case 'height':
       return !!s.height_cm && s.height_cm >= 100 && s.height_cm <= 250

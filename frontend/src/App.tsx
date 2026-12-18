@@ -3,6 +3,7 @@ import { ProtectedRoute } from '@/components/ProtectedRoute'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { RegisterPage } from '@/features/auth/RegisterPage'
 import { RegisterMealPage } from '@/features/nutrition/RegisterMealPage'
+import { PrivacyPage } from '@/features/legal/PrivacyPage'
 import { OnboardingPage } from '@/features/onboarding/OnboardingPage'
 import { SettingsPage } from '@/features/settings/SettingsPage'
 import { ExercisePage } from '@/features/tracking/ExercisePage'
@@ -23,6 +24,7 @@ export function App() {
         path="/registro"
         element={isAuthenticated ? <Navigate to="/" replace /> : <RegisterPage />}
       />
+      <Route path="/privacidad" element={<PrivacyPage />} />
       <Route
         path="/onboarding"
         element={

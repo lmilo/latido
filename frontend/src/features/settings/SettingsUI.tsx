@@ -152,3 +152,31 @@ export function DateInput({ value, onChange }: { value: string; onChange: (v: st
     />
   )
 }
+
+export function AccountAction({
+  icon: Icon,
+  onClick,
+  disabled = false,
+  danger = false,
+  children,
+}: {
+  icon: LucideIcon
+  onClick: () => void
+  disabled?: boolean
+  danger?: boolean
+  children: ReactNode
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className={`flex w-full items-center gap-2 py-3.5 text-sm font-semibold transition hover:opacity-80 disabled:opacity-60 ${
+        danger ? 'text-danger' : 'text-ink'
+      }`}
+    >
+      <Icon size={16} strokeWidth={2.25} />
+      {children}
+    </button>
+  )
+}

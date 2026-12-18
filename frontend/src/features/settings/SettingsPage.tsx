@@ -2,16 +2,19 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   ArrowLeft,
   Check,
+  Download,
   Dumbbell,
   LogOut,
   Ruler,
+  ShieldCheck,
   Target,
+  Trash2,
   User as UserIcon,
 } from 'lucide-react'
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { ThemeToggle } from '@/components/ThemeToggle'
-import { signOut } from '@/features/auth/api'
+import { downloadMyData, signOut } from '@/features/auth/api'
 import { parseAuthError } from '@/features/auth/authError'
 import { updateProfile, useProfile } from '@/features/profile/api'
 import {
@@ -26,7 +29,8 @@ import {
 import type { Profile, ProfileDraft, WeightUnit } from '@/features/profile/types'
 import { fromKg, toKg, weightRange } from '@/lib/units'
 import { useAuthStore } from '@/stores/auth'
-import { DateInput, NumberInput, Row, Section, Segmented, Select } from './SettingsUI'
+import { DeleteAccountDialog } from './DeleteAccountDialog'
+import { AccountAction, DateInput, NumberInput, Row, Section, Segmented, Select } from './SettingsUI'
 
 const round1 = (n: number) => Math.round(n * 10) / 10
 const asSelect = (opts: { value: string; label: string }[]) =>
@@ -81,6 +85,21 @@ function SettingsForm({ profile }: { profile: Profile }) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const user = useAuthStore((s) => s.user)
+  const [deleting, setDeleting] = useState(false)
+  const [exporting, setExporting] = useState(false)
+  const [exportFailed, setExportFailed] = useState(false)
+
+  async function onExport() {
+    setExporting(true)
+    setExportFailed(false)
+    try {
+      await downloadMyData()
+    } catch {
+      setExportFailed(true)
+    } finally {
+      setExporting(false)
+    }
+  }
 
   const [initial] = useState(() => initForm(profile))
   const [form, setForm] = useState<FormState>(initial)
@@ -256,15 +275,29 @@ function SettingsForm({ profile }: { profile: Profile }) {
         <Row label="Correo">
           <span className="text-sm text-muted">{user?.email}</span>
         </Row>
-        <button
-          type="button"
-          onClick={() => void signOut()}
-          className="flex w-full items-center gap-2 py-3.5 text-sm font-semibold text-terracotta transition hover:opacity-80"
+        <AccountAction icon={Download} onClick={onExport} disabled={exporting}>
+          {exporting ? 'Preparando tus datos…' : 'Descargar mis datos'}
+        </AccountAction>
+        <Link
+          to="/privacidad"
+          className="flex w-full items-center gap-2 py-3.5 text-sm font-semibold text-ink transition hover:text-brand-strong"
         >
-          <LogOut size={16} strokeWidth={2.25} />
+          <ShieldCheck size={16} strokeWidth={2.25} />
+          Política de privacidad
+        </Link>
+        <AccountAction icon={LogOut} onClick={() => void signOut()}>
           Cerrar sesión
-        </button>
+        </AccountAction>
+        <AccountAction icon={Trash2} onClick={() => setDeleting(true)} danger>
+          Borrar mi cuenta
+        </AccountAction>
       </Section>
+      {exportFailed && (
+        <p className="mt-3 rounded-xl bg-terracotta/10 px-3 py-2 text-sm font-medium text-ink" role="alert">
+          No pudimos preparar la descarga. Intenta de nuevo.
+        </p>
+      )}
+      <DeleteAccountDialog open={deleting} onClose={() => setDeleting(false)} />
 
       {mutation.isError && (
         <p className="mt-4 rounded-xl bg-terracotta/10 px-3 py-2 text-sm font-medium text-terracotta" role="alert">
