@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import { queryClient } from '@/lib/queryClient'
 
 export interface User {
   id: number
@@ -32,12 +33,17 @@ export const useAuthStore = create<AuthState>()(
       refresh: null,
       user: null,
       isAuthenticated: false,
-      setSession: ({ access, refresh, user }) =>
-        set({ access, refresh, user, isAuthenticated: true }),
+      setSession: ({ access, refresh, user }) => {
+        // Sesión nueva, caché limpia: nada de la cuenta anterior sobrevive.
+        queryClient.clear()
+        set({ access, refresh, user, isAuthenticated: true })
+      },
       setAccess: (access) => set({ access }),
       setUser: (user) => set({ user }),
-      logout: () =>
-        set({ access: null, refresh: null, user: null, isAuthenticated: false }),
+      logout: () => {
+        queryClient.clear()
+        set({ access: null, refresh: null, user: null, isAuthenticated: false })
+      },
     }),
     { name: 'latido-auth' },
   ),
