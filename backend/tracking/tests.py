@@ -170,3 +170,27 @@ class RangosDeRegistroTests(APITestCase):
         for nombre in ("water-list", "exercise-list"):
             with self.subTest(ruta=nombre):
                 self.assertEqual(self.client.get(reverse(nombre), {"date": "hola"}).status_code, 400)
+
+
+class BorrarPesoTests(APITestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(email="borra@example.com", password="ClaveSegura123")
+        self.profile = Profile.objects.create(user=self.user, current_weight_kg=Decimal("70.0"))
+        self.client.force_authenticate(self.user)
+
+    def test_borrar_el_ultimo_peso_vuelve_al_anterior(self):
+        self.client.post(reverse("weight-list"), {"date": dia(-7), "weight_kg": "70.0"})
+        errado = self.client.post(reverse("weight-list"), {"date": dia(), "weight_kg": "99.0"}).data
+        self.profile.refresh_from_db()
+        self.assertEqual(self.profile.current_weight_kg, Decimal("99.0"))
+
+        self.client.delete(reverse("weight-detail", args=[errado["id"]]))
+
+        self.profile.refresh_from_db()
+        self.assertEqual(self.profile.current_weight_kg, Decimal("70.0"))
+
+    def test_borrar_el_unico_peso_conserva_el_del_perfil(self):
+        unico = self.client.post(reverse("weight-list"), {"date": dia(), "weight_kg": "71.0"}).data
+        self.client.delete(reverse("weight-detail", args=[unico["id"]]))
+        self.profile.refresh_from_db()
+        self.assertEqual(self.profile.current_weight_kg, Decimal("71.0"))

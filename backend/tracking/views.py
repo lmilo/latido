@@ -26,6 +26,11 @@ class WeightLogDestroyView(generics.DestroyAPIView):
     def get_queryset(self):
         return WeightLog.objects.filter(user=self.request.user)
 
+    def perform_destroy(self, instance):
+        # Borrar un peso mal digitado no puede dejar ese valor en el perfil.
+        super().perform_destroy(instance)
+        WeightLogSerializer.sync_profile_weight(self.request.user)
+
 
 class ExerciseListCreateView(generics.ListCreateAPIView):
     serializer_class = ExerciseEntrySerializer

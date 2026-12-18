@@ -30,11 +30,11 @@ class WeightLogSerializer(serializers.ModelSerializer):
             date=validated_data["date"],
             defaults={"weight_kg": validated_data["weight_kg"]},
         )
-        self._sync_profile_weight(user)
+        self.sync_profile_weight(user)
         return entry
 
     @staticmethod
-    def _sync_profile_weight(user):
+    def sync_profile_weight(user):
         """El peso 'actual' del perfil sigue al registro más reciente."""
         latest = WeightLog.objects.filter(user=user).order_by("-date").first()
         if not latest:
