@@ -1,4 +1,5 @@
 import { api, revokeRefresh } from '@/lib/api'
+import { todayLocal } from '@/lib/date'
 import { type User, useAuthStore } from '@/stores/auth'
 
 export interface AuthResponse {
@@ -49,9 +50,9 @@ export async function acceptConsent(): Promise<User> {
 
 /** Descarga todos los datos de la cuenta como JSON (Ley 1581, art. 8). */
 export async function downloadMyData(): Promise<void> {
-  const { data, headers } = await api.get<Blob>('/auth/me/export/', { responseType: 'blob' })
-  const name = /filename="([^"]+)"/.exec(String(headers['content-disposition']))?.[1] ?? 'latido-mis-datos.json'
+  const { data } = await api.get<Blob>('/auth/me/export/', { responseType: 'blob' })
   const url = URL.createObjectURL(data)
+  const name = `latido-mis-datos-${todayLocal()}.json`
   const a = Object.assign(document.createElement('a'), { href: url, download: name })
   a.click()
   URL.revokeObjectURL(url)

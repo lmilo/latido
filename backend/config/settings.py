@@ -139,3 +139,5 @@ CORS_ALLOWED_ORIGINS = env.list(
     "CORS_ALLOWED_ORIGINS",
     default=["http://localhost:5184", "http://127.0.0.1:5184"],
 )
+# El frontend lee Retry-After para decir cuánto esperar tras un 429.
+CORS_EXPOSE_HEADERS = ["Retry-After"]
