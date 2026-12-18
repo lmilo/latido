@@ -5,6 +5,13 @@ export function parseAuthError(error: unknown): string {
   if (error instanceof AxiosError && error.response) {
     const data = error.response.data as Record<string, unknown> | undefined
 
+    if (error.response.status === 429) {
+      const seconds = Number(error.response.headers?.['retry-after'])
+      const wait =
+        seconds > 90 ? `unos ${Math.ceil(seconds / 60)} minutos` : seconds > 0 ? `${seconds} segundos` : 'un momento'
+      return `Demasiados intentos seguidos. Por seguridad, espera ${wait} y vuelve a intentar.`
+    }
+
     if (data?.detail && typeof data.detail === 'string') {
       return data.detail
     }

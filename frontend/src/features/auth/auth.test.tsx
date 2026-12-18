@@ -80,4 +80,17 @@ describe('parseAuthError', () => {
   it('sin respuesta del servidor pide revisar la conexión', () => {
     expect(parseAuthError(new Error('red'))).toMatch(/conect/)
   })
+
+  it('un 429 explica cuánto esperar', () => {
+    const error = new AxiosError('Too Many Requests', '429', undefined, undefined, {
+      status: 429,
+      statusText: 'Too Many Requests',
+      data: { detail: 'Solicitud fue regulada (throttled).' },
+      headers: { 'retry-after': '1200' },
+      config: {} as never,
+    })
+    expect(parseAuthError(error)).toBe(
+      'Demasiados intentos seguidos. Por seguridad, espera unos 20 minutos y vuelve a intentar.',
+    )
+  })
 })
