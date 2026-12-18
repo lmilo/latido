@@ -156,6 +156,17 @@ Cada fase deja algo funcional y verificable. Ordenado por **retorno/impacto**, n
 3. **Alcance de razones de uso** en el MVP (¿sumar "salud" y "deportivo" ya, o después?).
 4. **Modelo premium:** qué queda gratis vs pago (recomendación: registro y métricas gratis; coach, adaptativo avanzado y micro-lecciones en premium).
 
+### Resueltas en el checkpoint del 2026-12-17
+
+- **8.1** Cuando entre la Fase 4, se arranca por racha + modo «mantener».
+- **8.2** Gemini en su capa gratuita, detrás de la interfaz `AIProvider` (`backend/nutrition/vision/`), para poder cambiar de proveedor sin tocar el resto. Ya está en uso para registrar con foto: la IA sugiere alimentos y gramos, las kcal salen de la base y la persona confirma. Condiciones verificadas en los términos de Gemini (vigentes desde el 23-mar-2026):
+  - En la capa gratuita, Google usa lo enviado para mejorar sus productos y personas pueden revisarlo, por eso hay una autorización aparte y opcional.
+  - Exige 18 años o más, que Latido ya pide.
+  - En el EEE, Suiza y el Reino Unido solo se permite la capa de pago.
+  - Antes de lanzar al público conviene activar la facturación: con ella Google no usa las fotos para entrenar.
+- **8.3** Solo 2 razones de uso en el MVP: bajar y mantener.
+- **Nuevo, micro plan:** rango diario de kcal, fecha estimada (simulada semana a semana con piso en el BMR), reparto por comida, resumen de 7 días y ajuste por ejercicio. El nivel de actividad describe el día sin entrenar y el ejercicio registrado suma el 50 % por defecto (configurable: 0, 50 o 100 %).
+
 ---
 
 ## 9. Recomendación de arranque

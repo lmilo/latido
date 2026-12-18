@@ -117,6 +117,8 @@ cd frontend && npm test && npm run build
 - **User custom** con `email` como identificador (sin `username`). Definido desde el inicio porque migrar el modelo de usuario después es costoso.
 - **JWT en `localStorage`** (vía Zustand persist) por simplicidad de PWA; el `access` se refresca solo ante un 401. El refresh rota y el anterior va a lista negra; cerrar sesión lo revoca (`POST /api/auth/logout/`). Pasar a cookies `httpOnly` queda para cuando haya despliegue.
 - **Límite de intentos** en login (por IP y por correo), registro y refresh; el 429 trae `Retry-After`.
+- **Micro plan** (`GET /api/profile/plan/`): rango diario de kcal, reparto por comida, fecha estimada para la meta y resumen de 7 días. El ejercicio registrado suma al objetivo del día según `exercise_credit_pct` (50 % por defecto).
+- **Registro con foto** (`POST /api/meals/photo/`): un proveedor de IA (`AI_PROVIDER=gemini|fake`) sugiere alimentos y gramos; las kcal salen de la base y la persona confirma antes de guardar. La foto no se guarda y requiere una autorización aparte. Ver `.env.example`.
 - **Ley 1581 (Colombia):** autorización expresa y versionada para datos de salud (`Consent`), política de privacidad en `/privacidad` (borrador pendiente de revisión legal), exportar los datos en JSON y borrar la cuenta desde Ajustes. Solo mayores de 18 años.
 
 <details>
