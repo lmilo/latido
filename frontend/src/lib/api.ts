@@ -60,10 +60,11 @@ api.interceptors.response.use(
       }
     }
 
-    // La política cambió (o falta la autorización): el servidor responde 403
-    // y la puerta de consentimiento vuelve a pedirla.
+    // La política cambió (o falta la autorización de datos de salud): el
+    // servidor responde 403 y la puerta de consentimiento vuelve a pedirla.
+    // El 403 de fotos sin autorizar es otra finalidad y no bloquea la app.
     const detail = (error.response?.data as { detail?: string } | undefined)?.detail
-    if (error.response?.status === 403 && detail?.includes('autorización')) {
+    if (error.response?.status === 403 && detail?.includes('autorización para tratar tus datos de salud')) {
       const { user, setUser } = useAuthStore.getState()
       if (user) setUser({ ...user, consent_current: false })
     }

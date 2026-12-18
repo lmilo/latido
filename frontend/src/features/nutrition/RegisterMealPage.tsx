@@ -1,6 +1,6 @@
-import { ArrowLeft, Loader2, Search, Sparkles } from 'lucide-react'
+import { ArrowLeft, Camera, ChevronRight, Loader2, Search, Sparkles } from 'lucide-react'
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useDebouncedValue } from '@/lib/useDebouncedValue'
 import { useFoodSearch } from './api'
 import { PortionSheet } from './PortionSheet'
@@ -51,6 +51,20 @@ export function RegisterMealPage() {
           />
         )}
       </div>
+
+      <Link
+        to="/registrar/foto"
+        className="mb-4 flex items-center gap-3 rounded-2xl border border-line bg-surface p-3.5 shadow-soft transition duration-200 ease-out-expo hover:border-brand/40 active:scale-[0.99]"
+      >
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand-strong">
+          <Camera size={20} strokeWidth={2} />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-medium text-ink">Registrar con una foto</span>
+          <span className="block text-sm text-muted">Sugerimos alimentos y porciones; tú confirmas</span>
+        </span>
+        <ChevronRight size={18} strokeWidth={2} className="shrink-0 text-muted" />
+      </Link>
 
       {showHint ? (
         <EmptyHint />

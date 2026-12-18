@@ -9,6 +9,8 @@ export interface User {
   date_joined: string
   /** false si falta aceptar la versión vigente de la política (Ley 1581). */
   consent_current?: boolean
+  /** Autorización aparte y opcional para enviar fotos al proveedor de IA. */
+  ai_photo_consent?: boolean
 }
 
 interface Session {

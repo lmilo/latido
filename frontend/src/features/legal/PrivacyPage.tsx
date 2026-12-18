@@ -77,8 +77,19 @@ export function PrivacyPage() {
         <Block title="Con quién los compartimos">
           <p>
             Al buscar un alimento, el texto de la búsqueda se envía a Open Food Facts, sin tu nombre
-            ni tu correo. Nadie más recibe tus datos.
+            ni tu correo.
           </p>
+          <p>
+            <strong>Fotos de comida (opcional, con autorización aparte):</strong> si registras con una
+            foto, la imagen se envía a Gemini, de Google LLC (Estados Unidos), para estimar qué
+            alimentos hay y cuántos gramos. Se reduce y se le quitan los metadatos (como la ubicación)
+            antes de enviarla; no va tu nombre, tu correo ni otro dato tuyo, y Latido no la guarda.
+            Mientras Latido use la versión gratuita de Gemini, Google puede usar esas imágenes para
+            mejorar sus productos y personas de Google pueden revisarlas. Toma la foto solo del plato.
+            Puedes revocar esta autorización en Ajustes cuando quieras; registrar a mano funciona
+            siempre.
+          </p>
+          <p>Nadie más recibe tus datos.</p>
         </Block>
 
         <Block title="Tus derechos">

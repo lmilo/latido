@@ -29,6 +29,7 @@ import {
 import type { Profile, ProfileDraft, WeightUnit } from '@/features/profile/types'
 import { fromKg, toKg, weightRange } from '@/lib/units'
 import { useAuthStore } from '@/stores/auth'
+import { AiPhotoRow } from './AiPhotoRow'
 import { DeleteAccountDialog } from './DeleteAccountDialog'
 import { AccountAction, DateInput, NumberInput, Row, Section, Segmented, Select } from './SettingsUI'
 
@@ -288,6 +289,7 @@ function SettingsForm({ profile }: { profile: Profile }) {
         <Row label="Correo">
           <span className="text-sm text-muted">{user?.email}</span>
         </Row>
+        <AiPhotoRow />
         <AccountAction icon={Download} onClick={onExport} disabled={exporting}>
           {exporting ? 'Preparando tus datos…' : 'Descargar mis datos'}
         </AccountAction>

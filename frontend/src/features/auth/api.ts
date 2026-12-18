@@ -63,3 +63,11 @@ export async function deleteAccount(password: string): Promise<void> {
   await api.delete('/auth/me/', { data: { password } })
   useAuthStore.getState().logout()
 }
+
+/** Autoriza o revoca el envío de fotos de comida al proveedor de IA. */
+export async function setAiPhotoConsent(accept: boolean): Promise<User> {
+  const { data } = accept
+    ? await api.post<User>('/auth/consent/ai-photos/', { accepts_ai_photos: true })
+    : await api.delete<User>('/auth/consent/ai-photos/')
+  return data
+}
