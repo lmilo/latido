@@ -115,8 +115,9 @@ cd frontend && npm test && npm run build
 ## Notas técnicas
 
 - **User custom** con `email` como identificador (sin `username`). Definido desde el inicio porque migrar el modelo de usuario después es costoso.
-- **JWT en `localStorage`** (vía Zustand persist) por simplicidad de PWA; el `access` se refresca solo ante un 401. Endurecer a cookies `httpOnly` es un candidato para más adelante.
-- Datos de salud sensibles: pendiente consentimiento explícito + Ley 1581 (Colombia) antes de producción.
+- **JWT en `localStorage`** (vía Zustand persist) por simplicidad de PWA; el `access` se refresca solo ante un 401. El refresh rota y el anterior va a lista negra; cerrar sesión lo revoca (`POST /api/auth/logout/`). Pasar a cookies `httpOnly` queda para cuando haya despliegue.
+- **Límite de intentos** en login (por IP y por correo), registro y refresh; el 429 trae `Retry-After`.
+- **Ley 1581 (Colombia):** autorización expresa y versionada para datos de salud (`Consent`), política de privacidad en `/privacidad` (borrador pendiente de revisión legal), exportar los datos en JSON y borrar la cuenta desde Ajustes. Solo mayores de 18 años.
 
 <details>
 <summary>English summary</summary>

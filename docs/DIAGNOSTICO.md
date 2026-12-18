@@ -293,7 +293,7 @@ Lo que resta puntos: CSS de fuentes que bloquea el render (~300 ms), falta de `<
 
 ## 5. Propuesta de mejora
 
-Ordenada por impacto sobre esfuerzo. Ningún paquete incluye IA ni pagos.
+Ordenada por impacto sobre esfuerzo. A–E no incluyen IA ni pagos; F se agregó en el checkpoint, a pedido de Camilo.
 
 | # | Paquete | Cierra | Tamaño |
 |---|---|---|---|
@@ -302,6 +302,7 @@ Ordenada por impacto sobre esfuerzo. Ningún paquete incluye IA ni pagos.
 | C | Resiliencia y accesibilidad | I5, I6, M1, M2, M4, parte de I10 | M |
 | D | Producto, Fase 4: racha y modo «mantener» | I9, parte de I10, §4 Fase 4 | M |
 | E | Registro diario rápido | I8, parte de I10 | M |
+| F | Foto → kcal y micro plan (agregado en el checkpoint) | §4 Fase 4 (IA), §8.2 | L |
 
 ### A. Base: seguridad, Ley 1581 y tests de cálculos (L)
 - **Objetivo:** que un dato de salud no se filtre, no se corrompa y se pueda borrar.
@@ -396,4 +397,20 @@ Ordenada por impacto sobre esfuerzo. Ningún paquete incluye IA ni pagos.
   - Búsqueda de «yogurt alpina» sin duplicados.
   - Tests del endpoint de recientes y de la deduplicación.
 
-**Orden sugerido: A → B → C → D → E.** A cierra lo que hoy impide producción. B es barato y cierra avisos. C hace que lo que existe no falle en silencio. D y E son producto y rinden más sobre una base estable. D puede ir antes que C si se prefiere mostrar avance de producto, pero la fuga C1 va primero en cualquier orden.
+### F. Foto de la comida → kcal, y micro plan (L)
+Agregado en el checkpoint del 2026-12-17, a pedido de Camilo.
+- **Objetivo:** que registrar una comida cueste una foto, y que la persona sepa cuántas kcal comer al día para llegar a su peso meta.
+- **Alcance:**
+  1. Foto → sugerencia. Gemini en su capa gratuita, detrás de una interfaz `AIProvider` para poder cambiar de proveedor. La IA identifica platos y porciones; cada uno se ancla a la base local u Open Food Facts y muestra un rango de kcal. La persona ajusta y confirma antes de guardar. La foto no se guarda.
+  2. Micro plan, sin IA: kcal diarias en rango, fecha estimada para llegar a la meta, reparto por comida y avance semanal.
+  3. Deporte: el nivel de actividad describe el día sin entrenar. El objetivo del día suma una parte de las kcal de ejercicio registradas (por defecto la mitad), mostrada aparte, para no contarlas dos veces.
+  4. Nueva versión de la política: la autorización debe cubrir el envío de fotos al proveedor de IA.
+- **Riesgos:**
+  - La capa gratuita de Gemini puede usar los datos para mejorar el modelo; hay que confirmarlo y decirlo en la política.
+  - Las estimaciones por foto tienen error alto, por eso se muestran como rango y la persona confirma.
+  - La clave `GEMINI_API_KEY` la pone Camilo en `.env`.
+- **Cómo se verifica:** tests del cálculo del plan (casos conocidos y límites), del ajuste por deporte y del flujo con un `AIProvider` falso; recorrido en el navegador con una foto real.
+
+**Orden decidido en el checkpoint: A → F → B → C.** D y E quedan para otra sesión.
+
+**Orden sugerido originalmente: A → B → C → D → E.** A cierra lo que hoy impide producción. B es barato y cierra avisos. C hace que lo que existe no falle en silencio. D y E son producto y rinden más sobre una base estable. D puede ir antes que C si se prefiere mostrar avance de producto, pero la fuga C1 va primero en cualquier orden.
