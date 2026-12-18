@@ -17,11 +17,22 @@ updates:
     open-pull-requests-limit: 3
     cooldown:
       default-days: 7
+    # Sin un ignore general de majors: `ignore` también bloquea las
+    # actualizaciones de seguridad, y así quedaron sin PR los avisos de
+    # React Router y Vitest. Cada major llega en su propio PR y CI lo valida.
     ignore:
-      - dependency-name: "*"
+      # Decisión del 2026-12-17: Tailwind 4 sube el navegador mínimo.
+      - dependency-name: "tailwindcss"
+        update-types: ["version-update:semver-major"]
+      # Sigue la versión de Node del CI (22).
+      - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
     groups:
       npm:
+        applies-to: version-updates
+        update-types: [minor, patch]
+      npm-security:
+        applies-to: security-updates
         update-types: [minor, patch]
   - package-ecosystem: pip
     directory: /backend
@@ -31,10 +42,15 @@ updates:
     cooldown:
       default-days: 7
     ignore:
-      - dependency-name: "*"
-        update-types: ["version-update:semver-major"]
+      # Django se queda en la LTS 5.2; las de seguridad son patch y sí llegan.
+      - dependency-name: "django"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
       - dependency-name: "django-environ"
         update-types: ["version-update:semver-minor"]
     groups:
       pip:
+        applies-to: version-updates
+        update-types: [minor, patch]
+      pip-security:
+        applies-to: security-updates
         update-types: [minor, patch]
