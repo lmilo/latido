@@ -4,12 +4,14 @@ import { type FormEvent, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { deleteAccount } from '@/features/auth/api'
 import { parseAuthError } from '@/features/auth/authError'
+import { useAuthStore } from '@/stores/auth'
 
 /** Confirmación de borrado de cuenta. <dialog> nativo: foco, trampa de foco y
  * Escape los da el navegador. */
 export function DeleteAccountDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null)
   const navigate = useNavigate()
+  const email = useAuthStore((s) => s.user?.email ?? '')
   const [password, setPassword] = useState('')
   const mutation = useMutation({
     mutationFn: deleteAccount,
@@ -48,6 +50,8 @@ export function DeleteAccountDialog({ open, onClose }: { open: boolean; onClose:
           Se borran tu cuenta, tu perfil y todos tus registros de comida, peso, agua y ejercicio. No
           se puede deshacer. Si quieres conservarlos, descárgalos antes.
         </p>
+        {/* Para gestores de contraseñas: qué cuenta se confirma. */}
+        <input type="email" autoComplete="username" value={email} readOnly hidden />
         <label className="mt-4 block">
           <span className="mb-1.5 block text-sm font-medium">Escribe tu contraseña para confirmar</span>
           <input
