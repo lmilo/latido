@@ -26,6 +26,7 @@ class ProfileSerializer(serializers.ModelSerializer):
             "meals_per_day",
             "sleep_goal_hours",
             "has_sleep_tracker",
+            "exercise_credit_pct",
             "age",
             "is_complete",
             "metrics",

@@ -1,11 +1,11 @@
-from datetime import date
+from datetime import date, timedelta
 
 from django.contrib.auth import get_user_model
 from django.test import SimpleTestCase
 from django.urls import reverse
 from rest_framework.test import APITestCase
 
-from . import health
+from . import health, plan
 from .models import Profile
 
 from accounts.testing import make_user
@@ -291,3 +291,142 @@ class ProfileValidationTests(APITestCase):
         response = self.client.get(self.url)
         self.assertEqual(response.status_code, 200)
         self.assertIsNone(response.data["metrics"])
+
+
+class MicroPlanTests(SimpleTestCase):
+    """Casos calculados a mano con Mifflin-St Jeor y 7700 kcal/kg."""
+
+    HOY = date(2026, 1, 5)
+
+    def proyectar(self, **kwargs):
+        datos = dict(
+            weight_kg=90, target_weight_kg=80, height_cm=180, age=35, sex="M",
+            activity_level="moderate", weekly_pace_kg=0.5, today=self.HOY,
+        )
+        datos.update(kwargs)
+        return plan.project_goal(**datos)
+
+    def test_ritmo_sostenible_llega_en_kg_entre_ritmo(self):
+        # BMR 1855, TDEE 2875,25, déficit 550: 0,5 kg por semana, 20 semanas.
+        p = self.proyectar()
+        self.assertEqual(p["weeks"], 20)
+        self.assertEqual(p["eta"], date(2026, 5, 25))
+        self.assertEqual(p["first_week_loss_kg"], 0.5)
+        self.assertFalse(p["limited_by_floor"])
+
+    def test_cuando_el_piso_del_bmr_manda_la_fecha_se_aleja(self):
+        # Mujer 60 kg, 155 cm, 40 años, sedentaria: BMR 1207,75, TDEE 1449,3.
+        # Pedir 1 kg/semana daría 349 kcal; el objetivo se queda en el BMR y el
+        # ritmo real es 0,22 kg/semana, que baja a 0,20 al acercarse a 50 kg.
+        p = self.proyectar(
+            weight_kg=60, target_weight_kg=50, height_cm=155, age=40, sex="F",
+            activity_level="sedentary", weekly_pace_kg=1.0,
+        )
+        self.assertTrue(p["limited_by_floor"])
+        self.assertEqual(p["first_week_loss_kg"], 0.22)
+        self.assertEqual(p["weeks"], 48)
+
+    def test_sin_ritmo_no_hay_fecha(self):
+        p = self.proyectar(weekly_pace_kg=0)
+        self.assertEqual(p["status"], "sin_ritmo")
+        self.assertIsNone(p["eta"])
+
+    def test_meta_igual_o_mayor_al_peso_no_proyecta(self):
+        self.assertIsNone(self.proyectar(target_weight_kg=90))
+        self.assertIsNone(self.proyectar(target_weight_kg=95))
+        self.assertIsNone(self.proyectar(target_weight_kg=None))
+
+    def test_rango_de_100_kcal_redondeado(self):
+        self.assertEqual(plan.calorie_range(2325, 1855), {"low": 2230, "high": 2430})
+
+    def test_el_rango_no_baja_del_bmr(self):
+        self.assertEqual(plan.calorie_range(1208, 1207.75), {"low": 1208, "high": 1310})
+        self.assertEqual(plan.calorie_range(1500, 1450), {"low": 1450, "high": 1600})
+
+    def test_reparto_por_comida_suma_el_dia(self):
+        for n in range(1, 9):
+            with self.subTest(comidas=n):
+                partes = plan.meal_shares(n)
+                self.assertAlmostEqual(sum(s for _, s, _ in partes), 1.0)
+        self.assertEqual(plan.meal_shares(None), plan.meal_shares(3))
+        self.assertEqual(plan.meal_shares(6)[-1], ("snack", 0.15, 3))
+
+    def test_reparto_en_kcal(self):
+        comidas = plan.meal_split({"low": 2000, "high": 2200}, 3)
+        self.assertEqual(
+            [(c["meal_type"], c["kcal_low"], c["kcal_high"]) for c in comidas],
+            [("desayuno", 600, 660), ("almuerzo", 800, 880), ("cena", 600, 660)],
+        )
+
+    def test_credito_de_ejercicio(self):
+        self.assertEqual(plan.exercise_credit_kcal(300, 50), 150)
+        self.assertEqual(plan.exercise_credit_kcal(300, 0), 0)
+        self.assertEqual(plan.exercise_credit_kcal(301, 100), 301)
+        self.assertEqual(plan.exercise_credit_kcal(-5, 50), 0)
+        with self.assertRaises(ValueError):
+            plan.exercise_credit_kcal(300, 30)
+
+
+class PlanApiTests(APITestCase):
+    def setUp(self):
+        self.user = make_user(email="plan@example.com", password="ClaveSegura123")
+        self.client.force_authenticate(self.user)
+        self.hoy = date.today()
+
+    def completar(self, **extra):
+        datos = dict(
+            sex="M", birth_date=date(self.hoy.year - 35, 1, 1).isoformat(), height_cm=180,
+            current_weight_kg="90.0", target_weight_kg="80.0", activity_level="moderate",
+            goal="lose", weekly_pace_kg="0.50", meals_per_day=4,
+        )
+        datos.update(extra)
+        r = self.client.patch(reverse("profile"), datos, format="json")
+        self.assertEqual(r.status_code, 200, r.data)
+
+    def test_perfil_incompleto_responde_409(self):
+        r = self.client.get(reverse("profile-plan"))
+        self.assertEqual(r.status_code, 409)
+
+    def test_plan_con_ejercicio_y_semana(self):
+        from nutrition.models import Food, MealEntry
+        from tracking.models import ExerciseEntry, WeightLog
+
+        self.completar()
+        ExerciseEntry.objects.create(
+            user=self.user, date=self.hoy, activity_type="correr", duration_min=30, calories_kcal=300
+        )
+        arroz = Food.objects.create(name="Arroz plan", energy_kcal_100g=130, protein_100g=2.7, carbs_100g=28, fat_100g=0.3)
+        for delta, gramos in ((0, 1000), (2, 1500)):
+            MealEntry.objects.create(
+                user=self.user, date=self.hoy - timedelta(days=delta),
+                meal_type="almuerzo", food=arroz, quantity_g=gramos,
+            )
+        WeightLog.objects.create(user=self.user, date=self.hoy - timedelta(days=8), weight_kg="91.0")
+        WeightLog.objects.create(user=self.user, date=self.hoy, weight_kg="90.0")
+
+        r = self.client.get(reverse("profile-plan"), {"date": self.hoy.isoformat()})
+        self.assertEqual(r.status_code, 200, r.data)
+        d = r.data
+        self.assertEqual(d["target_kcal"], 2325)
+        self.assertEqual(d["range"], {"low": 2230, "high": 2430})
+        self.assertEqual(d["exercise"], {"kcal_logged": 300, "credit_pct": 50, "credit_kcal": 150})
+        self.assertEqual(d["target_with_exercise"], 2475)
+        self.assertEqual([m["meal_type"] for m in d["meals"]], ["desayuno", "almuerzo", "cena", "snack"])
+        self.assertEqual(d["projection"]["weeks"], 20)
+        semana = d["week"]
+        self.assertEqual(semana["days_logged"], 2)
+        self.assertEqual(semana["avg_kcal"], 1625)  # (1300 + 1950) / 2
+        self.assertEqual(semana["weight_change_kg"], -1.0)
+        self.assertEqual(semana["expected_change_kg"], -0.5)
+
+    def test_credito_configurable_y_validado(self):
+        self.completar(exercise_credit_pct=100)
+        r = self.client.patch(reverse("profile"), {"exercise_credit_pct": 30}, format="json")
+        self.assertEqual(r.status_code, 400)
+
+    def test_mantener_no_proyecta(self):
+        self.completar(goal="maintain", target_weight_kg=None, weekly_pace_kg="0")
+        r = self.client.get(reverse("profile-plan"))
+        self.assertEqual(r.status_code, 200)
+        self.assertIsNone(r.data["projection"])
+        self.assertEqual(r.data["week"]["expected_change_kg"], 0)

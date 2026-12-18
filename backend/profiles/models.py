@@ -2,6 +2,7 @@ from django.conf import settings
 from django.db import models
 
 from . import limits
+from .plan import DEFAULT_EXERCISE_CREDIT_PCT, EXERCISE_CREDIT_CHOICES
 
 
 class Sex(models.TextChoices):
@@ -10,11 +11,14 @@ class Sex(models.TextChoices):
 
 
 class ActivityLevel(models.TextChoices):
-    SEDENTARY = "sedentary", "Sedentario (poco o nada de ejercicio)"
-    LIGHT = "light", "Ligero (1-3 días/semana)"
-    MODERATE = "moderate", "Moderado (3-5 días/semana)"
-    ACTIVE = "active", "Activo (6-7 días/semana)"
-    VERY_ACTIVE = "very_active", "Muy activo (trabajo físico + ejercicio)"
+    """Cómo es tu día SIN contar el entrenamiento. El ejercicio se registra
+    aparte y suma al objetivo del día (ver `plan.exercise_credit_kcal`)."""
+
+    SEDENTARY = "sedentary", "Sedentario (sentado casi todo el día)"
+    LIGHT = "light", "Ligero (sentado, pero caminas a ratos)"
+    MODERATE = "moderate", "Moderado (de pie o caminando buena parte del día)"
+    ACTIVE = "active", "Activo (trabajo físico)"
+    VERY_ACTIVE = "very_active", "Muy activo (trabajo físico pesado)"
 
 
 class Goal(models.TextChoices):
@@ -94,6 +98,11 @@ class Profile(models.Model):
         validators=limits.between(limits.SLEEP_GOAL_HOURS),
     )
     has_sleep_tracker = models.BooleanField(null=True, blank=True)
+    exercise_credit_pct = models.PositiveSmallIntegerField(
+        "kcal de ejercicio que suman al objetivo (%)",
+        choices=[(p, f"{p} %") for p in EXERCISE_CREDIT_CHOICES],
+        default=DEFAULT_EXERCISE_CREDIT_PCT,
+    )
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
