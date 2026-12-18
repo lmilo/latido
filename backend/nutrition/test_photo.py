@@ -167,6 +167,17 @@ class FotoDeComidaApiTests(APITestCase):
         self.autorizar()
         self.assertEqual(Consent.objects.filter(user=self.user, scope=Consent.Scope.AI_PHOTOS).count(), 2)
 
+    def test_no_ancla_a_un_plato_que_solo_comparte_una_palabra(self):
+        Food.objects.create(name="Arroz con pollo", energy_kcal_100g=160, is_curated=True)
+        Food.objects.create(name="Fríjol rojo cocido", energy_kcal_100g=127, is_curated=True)
+        nombres = [f.name for f in photo.match_foods("Pechuga de pollo frita")]
+        self.assertEqual(nombres, ["Pechuga de pollo asada"])
+        self.assertEqual(photo.match_foods("Muslo de pollo"), [])
+        # Plural y sin tilde: igual encuentra el alimento.
+        for nombre in ("frijoles rojos", "Fríjoles rojos cocidos"):
+            with self.subTest(nombre=nombre):
+                self.assertEqual([f.name for f in photo.match_foods(nombre)], ["Fríjol rojo cocido"])
+
     def test_autorizar_exige_marcar_que_si(self):
         r = self.client.post(reverse("consent-ai-photos"), {"accepts_ai_photos": False}, format="json")
         self.assertEqual(r.status_code, 400)

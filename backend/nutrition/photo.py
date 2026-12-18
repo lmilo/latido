@@ -7,6 +7,7 @@ persona confirma o corrige antes de guardar.
 from __future__ import annotations
 
 import re
+import unicodedata
 from decimal import Decimal
 
 from django.db.models import Q
@@ -17,6 +18,8 @@ from .vision import DetectedItem
 
 MAX_BYTES = 4 * 1024 * 1024
 CANDIDATES = 3
+# Por debajo de esto la persona busca el alimento: mejor nada que uno equivocado.
+MIN_SIMILARITY = 0.5
 
 _MAGIC = (
     (b"\xff\xd8\xff", "image/jpeg"),
@@ -35,10 +38,26 @@ def sniff_image(head: bytes) -> str | None:
     return None
 
 
-def _stems(name: str) -> list[str]:
-    # Prefijo de 5 letras: «frijoles» encuentra «frijol», «arepas» encuentra «arepa».
-    words = [w for w in re.findall(r"\w+", name.lower()) if len(w) >= 4]
-    return [w[:5] for w in words]
+def _fold(text: str) -> str:
+    """Minúsculas y sin tildes: «Fríjol» y «frijol» son lo mismo."""
+    decomposed = unicodedata.normalize("NFD", text.lower())
+    return "".join(c for c in decomposed if unicodedata.category(c) != "Mn")
+
+
+def _singular(word: str) -> str:
+    if word.endswith("es") and len(word) > 5:
+        return word[:-2]
+    if word.endswith("s"):
+        return word[:-1]
+    return word
+
+
+def _stems(name: str, fold: bool = True) -> list[str]:
+    """Raíces de las palabras con 4 letras o más: singular y prefijo de 5
+    letras, para que «frijoles rojos» encuentre «Fríjol rojo»."""
+    text = _fold(name) if fold else name.lower()
+    words = [w for w in re.findall(r"\w+", text) if len(w) >= 4]
+    return [_singular(w)[:5] for w in words]
 
 
 def match_foods(name: str, limit: int = CANDIDATES) -> list[Food]:
@@ -50,17 +69,24 @@ def match_foods(name: str, limit: int = CANDIDATES) -> list[Food]:
     stems = _stems(name)
     if not stems:
         return []
+    # La base guarda tildes; se busca con y sin ellas y se compara sin ellas.
     query = Q()
-    for stem in stems:
+    for stem in {*stems, *_stems(name, fold=False)}:
         query |= Q(name__icontains=stem)
     pool = Food.objects.filter(query)[:60]
 
-    def score(food: Food) -> tuple:
-        lowered = food.name.lower()
-        hits = sum(stem in lowered for stem in stems)
-        return (-hits, not food.is_curated, len(food.name))
+    def similarity(food: Food) -> float:
+        # Palabras en común sobre todas las palabras de ambos nombres: «Arroz
+        # con pollo» comparte «pollo» con «Pechuga de pollo», pero no es eso.
+        theirs = set(_stems(food.name))
+        ours = set(stems)
+        union = theirs | ours
+        return len(theirs & ours) / len(union) if union else 0.0
 
-    return sorted(pool, key=score)[:limit]
+    scored = [(similarity(f), f) for f in pool]
+    good = [(sim, f) for sim, f in scored if sim >= MIN_SIMILARITY]
+    good.sort(key=lambda pair: (-pair[0], not pair[1].is_curated, len(pair[1].name)))
+    return [f for _, f in good[:limit]]
 
 
 def kcal_for(food: Food, grams: int) -> int:
