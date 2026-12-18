@@ -1,6 +1,8 @@
 from rest_framework import generics
 from rest_framework.response import Response
 
+from profiles.limits import parse_date_param
+
 from . import off
 from .models import Food, MealEntry
 from .serializers import FoodSerializer, MealEntrySerializer
@@ -34,7 +36,7 @@ class MealEntryListCreateView(generics.ListCreateAPIView):
 
     def get_queryset(self):
         qs = MealEntry.objects.filter(user=self.request.user).select_related("food")
-        date = self.request.query_params.get("date")
+        date = parse_date_param(self.request.query_params.get("date"))
         if date:
             qs = qs.filter(date=date)
         return qs

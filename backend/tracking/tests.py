@@ -1,3 +1,4 @@
+from datetime import date, timedelta
 from decimal import Decimal
 
 from django.contrib.auth import get_user_model
@@ -11,6 +12,13 @@ from . import activities
 from .models import WeightLog
 
 User = get_user_model()
+
+# Fechas relativas a hoy: la API solo acepta registros de los últimos dos años.
+BASE = date.today() - timedelta(days=30)
+
+
+def dia(delta: int = 0) -> str:
+    return (BASE + timedelta(days=delta)).isoformat()
 
 
 class MetEstimateTests(SimpleTestCase):
@@ -34,23 +42,23 @@ class WeightApiTests(APITestCase):
         self.client.force_authenticate(self.user)
 
     def test_registrar_peso_actualiza_perfil(self):
-        response = self.client.post(reverse("weight-list"), {"date": "2026-07-09", "weight_kg": "78.5"})
+        response = self.client.post(reverse("weight-list"), {"date": dia(), "weight_kg": "78.5"})
         self.assertEqual(response.status_code, 201)
         self.profile.refresh_from_db()
         self.assertEqual(self.profile.current_weight_kg, Decimal("78.5"))
 
     def test_un_registro_por_dia_se_actualiza(self):
-        self.client.post(reverse("weight-list"), {"date": "2026-07-09", "weight_kg": "78.5"})
-        self.client.post(reverse("weight-list"), {"date": "2026-07-09", "weight_kg": "77.0"})
+        self.client.post(reverse("weight-list"), {"date": dia(), "weight_kg": "78.5"})
+        self.client.post(reverse("weight-list"), {"date": dia(), "weight_kg": "77.0"})
         self.assertEqual(WeightLog.objects.filter(user=self.user).count(), 1)
         self.profile.refresh_from_db()
         self.assertEqual(self.profile.current_weight_kg, Decimal("77.0"))
 
     def test_perfil_sigue_al_registro_mas_reciente(self):
-        self.client.post(reverse("weight-list"), {"date": "2026-07-01", "weight_kg": "82.0"})
-        self.client.post(reverse("weight-list"), {"date": "2026-07-08", "weight_kg": "79.0"})
+        self.client.post(reverse("weight-list"), {"date": dia(-8), "weight_kg": "82.0"})
+        self.client.post(reverse("weight-list"), {"date": dia(-1), "weight_kg": "79.0"})
         # Registrar una fecha antigua no debe cambiar el peso "actual".
-        self.client.post(reverse("weight-list"), {"date": "2026-06-20", "weight_kg": "85.0"})
+        self.client.post(reverse("weight-list"), {"date": dia(-19), "weight_kg": "85.0"})
         self.profile.refresh_from_db()
         self.assertEqual(self.profile.current_weight_kg, Decimal("79.0"))
 
@@ -62,13 +70,13 @@ class WaterApiTests(APITestCase):
 
     def test_registrar_y_listar_agua_del_dia(self):
         for _ in range(3):
-            self.client.post(reverse("water-list"), {"date": "2026-07-09", "amount_ml": 250})
-        listado = self.client.get(reverse("water-list"), {"date": "2026-07-09"})
+            self.client.post(reverse("water-list"), {"date": dia(), "amount_ml": 250})
+        listado = self.client.get(reverse("water-list"), {"date": dia()})
         self.assertEqual(len(listado.data), 3)
         self.assertEqual(sum(e["amount_ml"] for e in listado.data), 750)
 
     def test_scoping_por_usuario(self):
-        self.client.post(reverse("water-list"), {"date": "2026-07-09", "amount_ml": 250})
+        self.client.post(reverse("water-list"), {"date": dia(), "amount_ml": 250})
         otro = User.objects.create_user(email="w2@example.com", password="ClaveSegura123")
         self.client.force_authenticate(otro)
         listado = self.client.get(reverse("water-list"))
@@ -84,7 +92,7 @@ class ExerciseApiTests(APITestCase):
     def test_registrar_ejercicio_estima_kcal(self):
         response = self.client.post(
             reverse("exercise-list"),
-            {"date": "2026-07-09", "activity_type": "caminar", "duration_min": 60},
+            {"date": dia(), "activity_type": "caminar", "duration_min": 60},
         )
         self.assertEqual(response.status_code, 201)
         self.assertEqual(response.data["calories_kcal"], 280)  # 3.5 * 80 * 1
@@ -103,8 +111,8 @@ class AislamientoEntreUsuariosTests(APITestCase):
         self.a = User.objects.create_user(email="ana@example.com", password="ClaveSegura123")
         self.b = User.objects.create_user(email="beto@example.com", password="ClaveSegura123")
         self.client.force_authenticate(self.a)
-        self.client.post(reverse("weight-list"), {"date": "2026-07-09", "weight_kg": "70.0"})
-        self.client.post(reverse("water-list"), {"date": "2026-07-09", "amount_ml": 250})
+        self.client.post(reverse("weight-list"), {"date": dia(), "weight_kg": "70.0"})
+        self.client.post(reverse("water-list"), {"date": dia(), "amount_ml": 250})
         self.client.force_authenticate(self.b)
 
     def test_listados_de_b_no_incluyen_registros_de_a(self):
@@ -122,3 +130,43 @@ class AislamientoEntreUsuariosTests(APITestCase):
         self.client.force_authenticate(None)
         self.assertEqual(self.client.get(reverse("weight-list")).status_code, 401)
         self.assertEqual(self.client.get(reverse("profile")).status_code, 401)
+
+
+class RangosDeRegistroTests(APITestCase):
+    """Cada sonda del diagnóstico (docs/DIAGNOSTICO.md, I4) como test."""
+
+    def setUp(self):
+        self.user = User.objects.create_user(email="rangos@example.com", password="ClaveSegura123")
+        Profile.objects.create(user=self.user, current_weight_kg=Decimal("70.0"))
+        self.client.force_authenticate(self.user)
+
+    def test_rechaza_valores_imposibles(self):
+        casos = [
+            ("weight-list", {"date": dia(), "weight_kg": "0"}),
+            ("weight-list", {"date": dia(), "weight_kg": "500"}),
+            ("water-list", {"date": dia(), "amount_ml": 900000000}),
+            ("water-list", {"date": dia(), "amount_ml": 0}),
+            ("exercise-list", {"date": dia(), "activity_type": "correr", "duration_min": 100000}),
+            ("exercise-list", {"date": dia(), "activity_type": "correr", "duration_min": 0}),
+        ]
+        for nombre, payload in casos:
+            with self.subTest(ruta=nombre, payload=payload):
+                self.assertEqual(self.client.post(reverse(nombre), payload).status_code, 400)
+
+    def test_rechaza_fechas_fuera_de_ventana(self):
+        futura = (date.today() + timedelta(days=2)).isoformat()
+        antigua = (date.today() - timedelta(days=731)).isoformat()
+        for fecha in ("0001-01-01", futura, antigua):
+            with self.subTest(fecha=fecha):
+                response = self.client.post(reverse("water-list"), {"date": fecha, "amount_ml": 250})
+                self.assertEqual(response.status_code, 400)
+
+    def test_acepta_manana_por_zona_horaria(self):
+        manana = (date.today() + timedelta(days=1)).isoformat()
+        response = self.client.post(reverse("water-list"), {"date": manana, "amount_ml": 250})
+        self.assertEqual(response.status_code, 201)
+
+    def test_filtro_de_fecha_invalido_es_400(self):
+        for nombre in ("water-list", "exercise-list"):
+            with self.subTest(ruta=nombre):
+                self.assertEqual(self.client.get(reverse(nombre), {"date": "hola"}).status_code, 400)

@@ -2,6 +2,8 @@ from rest_framework import generics
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from profiles.limits import parse_date_param
+
 from .activities import ActivityType
 from .models import ExerciseEntry, WaterLog, WeightLog
 from .serializers import (
@@ -30,7 +32,7 @@ class ExerciseListCreateView(generics.ListCreateAPIView):
 
     def get_queryset(self):
         qs = ExerciseEntry.objects.filter(user=self.request.user)
-        date = self.request.query_params.get("date")
+        date = parse_date_param(self.request.query_params.get("date"))
         if date:
             qs = qs.filter(date=date)
         return qs
@@ -48,7 +50,7 @@ class WaterListCreateView(generics.ListCreateAPIView):
 
     def get_queryset(self):
         qs = WaterLog.objects.filter(user=self.request.user)
-        date = self.request.query_params.get("date")
+        date = parse_date_param(self.request.query_params.get("date"))
         if date:
             qs = qs.filter(date=date)
         return qs

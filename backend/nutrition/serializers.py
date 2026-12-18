@@ -1,5 +1,7 @@
 from rest_framework import serializers
 
+from profiles import limits
+
 from .models import Food, MealEntry
 
 
@@ -42,6 +44,9 @@ class MealEntrySerializer(serializers.ModelSerializer):
             "created_at",
         )
         read_only_fields = ("kcal", "protein_g", "carbs_g", "fat_g", "created_at")
+
+    def validate_date(self, value):
+        return limits.validate_log_date(value)
 
     def create(self, validated_data):
         validated_data["user"] = self.context["request"].user

@@ -1,5 +1,6 @@
 from rest_framework import serializers
 
+from profiles import limits
 from profiles.models import Profile
 
 from .activities import estimate_calories
@@ -18,6 +19,9 @@ class WeightLogSerializer(serializers.ModelSerializer):
         model = WeightLog
         fields = ("id", "date", "weight_kg", "created_at")
         read_only_fields = ("created_at",)
+
+    def validate_date(self, value):
+        return limits.validate_log_date(value)
 
     def create(self, validated_data):
         user = self.context["request"].user
@@ -47,6 +51,9 @@ class WaterLogSerializer(serializers.ModelSerializer):
         fields = ("id", "date", "amount_ml", "created_at")
         read_only_fields = ("created_at",)
 
+    def validate_date(self, value):
+        return limits.validate_log_date(value)
+
     def create(self, validated_data):
         validated_data["user"] = self.context["request"].user
         return super().create(validated_data)
@@ -57,6 +64,9 @@ class ExerciseEntrySerializer(serializers.ModelSerializer):
         model = ExerciseEntry
         fields = ("id", "date", "activity_type", "duration_min", "calories_kcal", "created_at")
         read_only_fields = ("calories_kcal", "created_at")
+
+    def validate_date(self, value):
+        return limits.validate_log_date(value)
 
     def create(self, validated_data):
         user = self.context["request"].user

@@ -1,6 +1,8 @@
 from django.conf import settings
 from django.db import models
 
+from profiles import limits
+
 from .activities import ActivityType
 
 
@@ -11,7 +13,9 @@ class WeightLog(models.Model):
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="weight_logs"
     )
     date = models.DateField()
-    weight_kg = models.DecimalField(max_digits=5, decimal_places=1)
+    weight_kg = models.DecimalField(
+        max_digits=5, decimal_places=1, validators=limits.between(limits.WEIGHT_KG)
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -33,7 +37,9 @@ class WaterLog(models.Model):
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="water_logs"
     )
     date = models.DateField()
-    amount_ml = models.PositiveIntegerField("cantidad (ml)")
+    amount_ml = models.PositiveIntegerField(
+        "cantidad (ml)", validators=limits.between(limits.WATER_PER_LOG_ML)
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -52,7 +58,9 @@ class ExerciseEntry(models.Model):
     )
     date = models.DateField()
     activity_type = models.CharField(max_length=12, choices=ActivityType.choices)
-    duration_min = models.PositiveIntegerField("duración (min)")
+    duration_min = models.PositiveIntegerField(
+        "duración (min)", validators=limits.between(limits.EXERCISE_MIN)
+    )
     calories_kcal = models.PositiveIntegerField("kcal estimadas", default=0)
     created_at = models.DateTimeField(auto_now_add=True)
 

@@ -1,6 +1,8 @@
 from django.conf import settings
 from django.db import models
 
+from . import limits
+
 
 class Sex(models.TextChoices):
     MALE = "M", "Hombre"
@@ -42,12 +44,22 @@ class Profile(models.Model):
     )
     sex = models.CharField(max_length=1, choices=Sex.choices, blank=True)
     birth_date = models.DateField(null=True, blank=True)
-    height_cm = models.PositiveSmallIntegerField(null=True, blank=True)
+    height_cm = models.PositiveSmallIntegerField(
+        null=True, blank=True, validators=limits.between(limits.HEIGHT_CM)
+    )
     current_weight_kg = models.DecimalField(
-        max_digits=5, decimal_places=1, null=True, blank=True
+        max_digits=5,
+        decimal_places=1,
+        null=True,
+        blank=True,
+        validators=limits.between(limits.WEIGHT_KG),
     )
     target_weight_kg = models.DecimalField(
-        max_digits=5, decimal_places=1, null=True, blank=True
+        max_digits=5,
+        decimal_places=1,
+        null=True,
+        blank=True,
+        validators=limits.between(limits.WEIGHT_KG),
     )
     activity_level = models.CharField(
         max_length=20, choices=ActivityLevel.choices, blank=True
@@ -55,7 +67,10 @@ class Profile(models.Model):
     goal = models.CharField(max_length=10, choices=Goal.choices, blank=True)
     # Ritmo objetivo en kg/semana (solo aplica a "bajar de peso").
     weekly_pace_kg = models.DecimalField(
-        max_digits=3, decimal_places=2, default=0
+        max_digits=3,
+        decimal_places=2,
+        default=0,
+        validators=limits.between(limits.WEEKLY_PACE_KG),
     )
 
     # Preferencia de presentación del peso. Todo se guarda en métrico (kg).
@@ -64,11 +79,19 @@ class Profile(models.Model):
     )
 
     # Datos opcionales de hábitos (no bloquean el cálculo ni el dashboard).
-    water_goal_ml = models.PositiveIntegerField(null=True, blank=True)
+    water_goal_ml = models.PositiveIntegerField(
+        null=True, blank=True, validators=limits.between(limits.WATER_GOAL_ML)
+    )
     diet = models.CharField(max_length=12, choices=Diet.choices, blank=True)
-    meals_per_day = models.PositiveSmallIntegerField(null=True, blank=True)
+    meals_per_day = models.PositiveSmallIntegerField(
+        null=True, blank=True, validators=limits.between(limits.MEALS_PER_DAY)
+    )
     sleep_goal_hours = models.DecimalField(
-        max_digits=3, decimal_places=1, null=True, blank=True
+        max_digits=3,
+        decimal_places=1,
+        null=True,
+        blank=True,
+        validators=limits.between(limits.SLEEP_GOAL_HOURS),
     )
     has_sleep_tracker = models.BooleanField(null=True, blank=True)
 

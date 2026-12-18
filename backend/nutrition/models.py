@@ -3,6 +3,8 @@ from decimal import Decimal
 from django.conf import settings
 from django.db import models
 
+from profiles import limits
+
 
 class FoodSource(models.TextChoices):
     OFF = "off", "Open Food Facts"
@@ -62,7 +64,12 @@ class MealEntry(models.Model):
     date = models.DateField()
     meal_type = models.CharField(max_length=10, choices=MealType.choices)
     food = models.ForeignKey(Food, on_delete=models.PROTECT, related_name="entries")
-    quantity_g = models.DecimalField("cantidad (g)", max_digits=7, decimal_places=1)
+    quantity_g = models.DecimalField(
+        "cantidad (g)",
+        max_digits=7,
+        decimal_places=1,
+        validators=limits.between(limits.MEAL_QUANTITY_G),
+    )
 
     kcal = models.DecimalField(max_digits=7, decimal_places=1, default=0)
     protein_g = models.DecimalField(max_digits=6, decimal_places=1, default=0)

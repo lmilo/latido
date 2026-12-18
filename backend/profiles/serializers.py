@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from . import health
+from . import health, limits
 from .models import Goal, Profile
 
 
@@ -38,9 +38,29 @@ class ProfileSerializer(serializers.ModelSerializer):
             return None
         return health.age_from_birthdate(obj.birth_date)
 
+    def validate_birth_date(self, value):
+        if value is None:
+            return value
+        age = health.age_from_birthdate(value)
+        low, high = limits.AGE_YEARS
+        if age < low:
+            raise serializers.ValidationError(f"Latido es para personas de {low} años o más.")
+        if age > high:
+            raise serializers.ValidationError("Revisa la fecha de nacimiento.")
+        return value
+
     def get_metrics(self, obj: Profile):
         if not obj.is_complete:
             return None
+        try:
+            return self._metrics(obj)
+        except ValueError:
+            # Datos fuera de rango guardados antes de existir la validación:
+            # sin métricas el cliente vuelve al onboarding en vez de romperse.
+            return None
+
+    @staticmethod
+    def _metrics(obj: Profile):
         return health.compute_metrics(
             weight_kg=float(obj.current_weight_kg),
             height_cm=float(obj.height_cm),

@@ -40,7 +40,14 @@ def age_from_birthdate(birth_date: date, today: date | None = None) -> int:
     )
 
 
+def _require_positive(**values: float) -> None:
+    for name, value in values.items():
+        if value is None or value <= 0:
+            raise ValueError(f"{name} debe ser mayor que 0 (recibido: {value})")
+
+
 def bmi(weight_kg: float, height_cm: float) -> float:
+    _require_positive(weight_kg=weight_kg, height_cm=height_cm)
     height_m = height_cm / 100
     return round(weight_kg / (height_m**2), 1)
 
@@ -57,6 +64,7 @@ def bmi_category(value: float) -> str:
 
 def bmr_mifflin(weight_kg: float, height_cm: float, age: int, sex: str) -> float:
     """Metabolismo basal (Mifflin-St Jeor). sex: 'M' o 'F'."""
+    _require_positive(weight_kg=weight_kg, height_cm=height_cm, age=age)
     base = 10 * weight_kg + 6.25 * height_cm - 5 * age
     return base + 5 if sex == "M" else base - 161
 

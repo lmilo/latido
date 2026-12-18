@@ -6,6 +6,7 @@ from django.urls import reverse
 from rest_framework.test import APITestCase
 
 from . import health
+from .models import Profile
 
 User = get_user_model()
 
@@ -160,3 +161,131 @@ class PerfilAislamientoTests(APITestCase):
         self.assertEqual(response.status_code, 200)
         self.assertFalse(response.data["is_complete"])
         self.assertNotEqual(response.data.get("sex"), "F")
+
+
+class HealthLimitsTests(SimpleTestCase):
+    """Límites y casos conocidos de las fórmulas."""
+
+    def test_categorias_imc_en_los_cortes_exactos(self):
+        self.assertEqual(health.bmi_category(18.4), "bajo_peso")
+        self.assertEqual(health.bmi_category(18.5), "normal")
+        self.assertEqual(health.bmi_category(24.9), "normal")
+        self.assertEqual(health.bmi_category(25.0), "sobrepeso")
+        self.assertEqual(health.bmi_category(29.9), "sobrepeso")
+        self.assertEqual(health.bmi_category(30.0), "obesidad")
+
+    def test_los_cinco_factores_de_actividad(self):
+        esperados = {
+            "sedentary": 1200.0,
+            "light": 1375.0,
+            "moderate": 1550.0,
+            "active": 1725.0,
+            "very_active": 1900.0,
+        }
+        for nivel, kcal in esperados.items():
+            with self.subTest(nivel=nivel):
+                self.assertAlmostEqual(health.tdee(1000, nivel), kcal)
+
+    def test_bajar_con_ritmo_cero_es_mantener(self):
+        self.assertEqual(health.daily_calorie_target(2200, 1500, "lose", 0), 2200)
+
+    def test_macros_sin_carbohidratos_negativos(self):
+        # 130 kg con objetivo de 1200 kcal: proteína 234 g (936 kcal) + grasa
+        # 33 g (297 kcal) = 1233 kcal, ya por encima del objetivo; los
+        # carbohidratos quedan en 0, nunca negativos.
+        macros = health.macro_split(1200, weight_kg=130, goal="lose")
+        self.assertEqual(macros["protein_g"], 234)
+        self.assertEqual(macros["carbs_g"], 0)
+
+    def test_bmr_en_las_edades_limite(self):
+        # 10*60 + 6.25*165 - 5*18 - 161 = 1380.25
+        self.assertAlmostEqual(health.bmr_mifflin(60, 165, 18, "F"), 1380.25)
+        # 10*60 + 6.25*165 - 5*100 + 5 = 1136.25
+        self.assertAlmostEqual(health.bmr_mifflin(60, 165, 100, "M"), 1136.25)
+
+    def test_entradas_imposibles_lanzan_error(self):
+        with self.assertRaises(ValueError):
+            health.bmi(70, 0)
+        with self.assertRaises(ValueError):
+            health.bmi(0, 170)
+        with self.assertRaises(ValueError):
+            health.bmr_mifflin(70, 170, 0, "M")
+        with self.assertRaises(ValueError):
+            health.bmr_mifflin(-5, 170, 30, "F")
+
+    def test_caso_completo_verificado_a_mano(self):
+        # Mujer, 34 años, 163 cm, 72 kg, moderada, bajar 0.5 kg/semana.
+        m = health.compute_metrics(
+            weight_kg=72, height_cm=163, age=34, sex="F",
+            activity_level="moderate", goal="lose", weekly_pace_kg=0.5,
+        )
+        self.assertEqual(m["bmi"], 27.1)
+        self.assertEqual(m["bmr"], 1408)  # 720 + 1018.75 - 170 - 161
+        self.assertEqual(m["tdee"], 2182)  # 1407.75 * 1.55
+        self.assertEqual(m["daily_calorie_target"], 1632)  # 2182 - 550
+        self.assertEqual(m["macros"], {"protein_g": 130, "fat_g": 45, "carbs_g": 177})
+        self.assertEqual(m["suggested_water_ml"], 2500)
+
+
+class ProfileValidationTests(APITestCase):
+    """Rangos que el servidor exige aunque el cliente no los respete."""
+
+    BASE = {
+        "sex": "F",
+        "birth_date": "1990-01-01",
+        "height_cm": 165,
+        "current_weight_kg": "60",
+        "activity_level": "light",
+        "goal": "maintain",
+    }
+
+    def setUp(self):
+        self.user = User.objects.create_user(email="val@example.com", password="ClaveSegura123")
+        self.client.force_authenticate(self.user)
+        self.url = reverse("profile")
+
+    def patch(self, **cambios):
+        return self.client.patch(self.url, {**self.BASE, **cambios}, format="json")
+
+    def test_rechaza_valores_fuera_de_rango(self):
+        casos = {
+            "height_cm": [0, 99, 251],
+            "current_weight_kg": ["0", "3", "29.9", "400.1"],
+            "weekly_pace_kg": ["1.01", "9.99"],
+            "water_goal_ml": [100, 9000],
+            "meals_per_day": [0, 9],
+            "sleep_goal_hours": ["2", "15"],
+        }
+        for campo, valores in casos.items():
+            for valor in valores:
+                with self.subTest(campo=campo, valor=valor):
+                    self.assertEqual(self.patch(**{campo: valor}).status_code, 400)
+
+    def test_acepta_los_bordes_del_rango(self):
+        response = self.patch(height_cm=250, current_weight_kg="30", water_goal_ml=8000)
+        self.assertEqual(response.status_code, 200)
+        self.assertIsNotNone(response.data["metrics"])
+
+    def test_meta_de_peso_fuera_de_rango(self):
+        response = self.patch(goal="lose", target_weight_kg="2", weekly_pace_kg="0.5")
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("target_weight_kg", response.data)
+
+    def test_edad_minima_18_y_maxima_100(self):
+        hoy = date.today()
+        # Día 28 como tope para que el test no falle un 29 de febrero.
+        menor = date(hoy.year - 17, hoy.month, min(hoy.day, 28)).isoformat()
+        justo_18 = date(hoy.year - 18, hoy.month, min(hoy.day, 28)).isoformat()
+        self.assertEqual(self.patch(birth_date=menor).status_code, 400)
+        self.assertEqual(self.patch(birth_date="2030-01-01").status_code, 400)
+        self.assertEqual(self.patch(birth_date="1900-01-01").status_code, 400)
+        self.assertEqual(self.patch(birth_date=justo_18).status_code, 200)
+
+    def test_perfil_heredado_con_altura_cero_no_rompe(self):
+        # Datos guardados antes de la validación: el GET responde sin métricas
+        # en vez de un 500 permanente.
+        self.patch()
+        Profile.objects.filter(user=self.user).update(height_cm=0)
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, 200)
+        self.assertIsNone(response.data["metrics"])

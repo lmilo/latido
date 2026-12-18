@@ -1,3 +1,4 @@
+from datetime import date, timedelta
 from decimal import Decimal
 from unittest import mock
 
@@ -10,6 +11,13 @@ from . import off
 from .models import Food, FoodSource, MealEntry
 
 User = get_user_model()
+
+# Fechas relativas a hoy: la API solo acepta registros de los últimos dos años.
+BASE = date.today() - timedelta(days=30)
+
+
+def dia(delta: int = 0) -> str:
+    return (BASE + timedelta(days=delta)).isoformat()
 
 SAMPLE_OFF_PRODUCT = {
     "code": "7702011000012",
@@ -50,7 +58,7 @@ class FoodModelTests(APITestCase):
             fat_100g=0.3,
         )
         entry = MealEntry.objects.create(
-            user=user, date="2026-07-09", meal_type="almuerzo", food=food, quantity_g=Decimal("150")
+            user=user, date=dia(), meal_type="almuerzo", food=food, quantity_g=Decimal("150")
         )
         # 130 * 1.5 = 195 kcal ; 28 * 1.5 = 42 g carbos
         self.assertEqual(entry.kcal, Decimal("195.0"))
@@ -99,17 +107,33 @@ class MealApiTests(APITestCase):
         m.assert_called_once()
 
     def test_registrar_y_listar_comida(self):
-        payload = {"date": "2026-07-09", "meal_type": "almuerzo", "food_id": self.food.id, "quantity_g": "200"}
+        payload = {"date": dia(), "meal_type": "almuerzo", "food_id": self.food.id, "quantity_g": "200"}
         create = self.client.post(reverse("meal-list"), payload)
         self.assertEqual(create.status_code, 201)
         self.assertEqual(create.data["kcal"], "360.0")  # 180 * 2
 
-        listado = self.client.get(reverse("meal-list"), {"date": "2026-07-09"})
+        listado = self.client.get(reverse("meal-list"), {"date": dia()})
         self.assertEqual(len(listado.data), 1)
 
     def test_no_ve_comidas_de_otro_usuario(self):
         MealEntry.objects.create(
-            user=self.other, date="2026-07-09", meal_type="cena", food=self.food, quantity_g=Decimal("100")
+            user=self.other, date=dia(), meal_type="cena", food=self.food, quantity_g=Decimal("100")
         )
         listado = self.client.get(reverse("meal-list"))
         self.assertEqual(len(listado.data), 0)
+
+
+class MealRangosTests(APITestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(email="rango@example.com", password="ClaveSegura123")
+        self.client.force_authenticate(self.user)
+        self.food = Food.objects.create(name="Arepa", energy_kcal_100g=220)
+
+    def test_rechaza_cantidades_imposibles(self):
+        for cantidad in ("-500", "0", "5000.1"):
+            with self.subTest(cantidad=cantidad):
+                payload = {"date": dia(), "meal_type": "cena", "food_id": self.food.id, "quantity_g": cantidad}
+                self.assertEqual(self.client.post(reverse("meal-list"), payload).status_code, 400)
+
+    def test_filtro_de_fecha_invalido_es_400(self):
+        self.assertEqual(self.client.get(reverse("meal-list"), {"date": "hola"}).status_code, 400)
