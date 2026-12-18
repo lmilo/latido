@@ -329,8 +329,8 @@ export function OnboardingPage() {
       {key === 'activity' && (
         <StepFrame
           {...commonProps}
-          title="¿Qué tan activo eres?"
-          help="Incluye tu día a día, no solo el ejercicio planeado."
+          title="¿Cómo es tu día sin contar el ejercicio?"
+          help="El ejercicio lo registras aparte y suma a tu objetivo del día."
           footer={
             saveCore.isError ? (
               <p

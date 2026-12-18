@@ -1,3 +1,5 @@
+import type { ExerciseCreditPct } from '@/features/plan/types'
+
 export type Sex = 'M' | 'F'
 export type ActivityLevel =
   | 'sedentary'
@@ -41,6 +43,7 @@ export interface Profile {
   meals_per_day: number | null
   sleep_goal_hours: string | null
   has_sleep_tracker: boolean | null
+  exercise_credit_pct: ExerciseCreditPct
   age: number | null
   is_complete: boolean
   metrics: Metrics | null
@@ -63,4 +66,5 @@ export interface ProfileDraft {
   meals_per_day?: number | null
   sleep_goal_hours?: string | null
   has_sleep_tracker?: boolean | null
+  exercise_credit_pct?: ExerciseCreditPct
 }

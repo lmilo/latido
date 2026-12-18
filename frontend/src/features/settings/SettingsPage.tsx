@@ -51,6 +51,7 @@ interface FormState {
   meals_per_day: string
   sleep_goal_hours: string
   has_sleep_tracker: string // '' | 'yes' | 'no'
+  exercise_credit_pct: '0' | '50' | '100'
 }
 
 function initForm(p: Profile): FormState {
@@ -68,6 +69,7 @@ function initForm(p: Profile): FormState {
     weekly_pace_kg: p.weekly_pace_kg ? String(Number(p.weekly_pace_kg)) : '0.5',
     water_l: p.water_goal_ml ? String(p.water_goal_ml / 1000) : '',
     diet: p.diet || '',
+    exercise_credit_pct: String(p.exercise_credit_pct ?? 50) as FormState['exercise_credit_pct'],
     meals_per_day: p.meals_per_day ? String(p.meals_per_day) : '',
     sleep_goal_hours: p.sleep_goal_hours ? String(Number(p.sleep_goal_hours)) : '',
     has_sleep_tracker:
@@ -227,6 +229,17 @@ function SettingsForm({ profile }: { profile: Profile }) {
             options={asSelect(ACTIVITY_OPTIONS)}
           />
         </Row>
+        <Row label="Ejercicio que suma al día" hint="La mitad es lo prudente: las kcal de ejercicio suelen estimarse de más">
+          <Segmented
+            value={form.exercise_credit_pct}
+            onChange={(v) => set({ exercise_credit_pct: v })}
+            options={[
+              { value: '0', label: 'Nada' },
+              { value: '50', label: 'La mitad' },
+              { value: '100', label: 'Todo' },
+            ]}
+          />
+        </Row>
         <Row label="Meta de agua">
           <NumberInput
             value={form.water_l}
@@ -369,6 +382,7 @@ function buildPayload(f: FormState, isLose: boolean): ProfileDraft {
     meals_per_day: f.meals_per_day ? Number(f.meals_per_day) : null,
     sleep_goal_hours: f.sleep_goal_hours || null,
     has_sleep_tracker: f.has_sleep_tracker === 'yes' ? true : f.has_sleep_tracker === 'no' ? false : null,
+    exercise_credit_pct: Number(f.exercise_credit_pct) as ProfileDraft['exercise_credit_pct'],
   }
   if (isLose) {
     payload.target_weight_kg = toKg(Number(f.target_weight), unit).toFixed(1)

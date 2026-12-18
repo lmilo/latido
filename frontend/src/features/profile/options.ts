@@ -49,16 +49,11 @@ export const SEX_OPTIONS: Option<Sex>[] = [
 ]
 
 export const ACTIVITY_OPTIONS: Option<ActivityLevel>[] = [
-  { value: 'sedentary', label: 'Sedentario', description: 'Poco o nada de ejercicio', icon: Armchair },
-  { value: 'light', label: 'Ligero', description: 'Ejercicio 1-3 días por semana', icon: Footprints },
-  { value: 'moderate', label: 'Moderado', description: 'Ejercicio 3-5 días por semana', icon: Bike },
-  { value: 'active', label: 'Activo', description: 'Ejercicio 6-7 días por semana', icon: Dumbbell },
-  {
-    value: 'very_active',
-    label: 'Muy activo',
-    description: 'Trabajo físico + ejercicio',
-    icon: Flame,
-  },
+  { value: 'sedentary', label: 'Sedentario', description: 'Sentado casi todo el día', icon: Armchair },
+  { value: 'light', label: 'Ligero', description: 'Sentado, pero caminas a ratos', icon: Footprints },
+  { value: 'moderate', label: 'Moderado', description: 'De pie o caminando buena parte del día', icon: Bike },
+  { value: 'active', label: 'Activo', description: 'Trabajo físico: cargar, construir, repartir', icon: Dumbbell },
+  { value: 'very_active', label: 'Muy activo', description: 'Trabajo físico pesado todo el día', icon: Flame },
 ]
 
 export const PACE_OPTIONS: Option<string>[] = [

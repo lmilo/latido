@@ -25,9 +25,13 @@ import { todayLocal, useMeals } from '@/features/nutrition/api'
 import { TodayMeals } from '@/features/nutrition/TodayMeals'
 import { HydrationCard } from '@/features/tracking/HydrationCard'
 import { TodayActivity } from '@/features/tracking/TodayActivity'
+import { usePlan } from '@/features/plan/api'
+import { PlanCard } from '@/features/plan/PlanCard'
+import type { Plan, Projection } from '@/features/plan/types'
 import { useProfile } from '@/features/profile/api'
 import { DIET_LABEL, GOAL_LABEL } from '@/features/profile/options'
 import type { BmiCategory, Metrics, Profile } from '@/features/profile/types'
+import { formatDecimal, formatKcal, formatLongDate } from '@/lib/format'
 import { fromKg } from '@/lib/units'
 import { useAuthStore } from '@/stores/auth'
 
@@ -52,6 +56,7 @@ export function DashboardPage() {
   const user = useAuthStore((s) => s.user)
   const today = todayLocal()
   const { data: meals } = useMeals(today)
+  const { data: plan } = usePlan(today, !!profile?.is_complete)
 
   if (isLoading || !profile) return <Loader />
   if (!profile.is_complete || !profile.metrics) return <Navigate to="/onboarding" replace />
@@ -96,11 +101,13 @@ export function DashboardPage() {
         </span>
       </div>
 
-      <TargetCard metrics={profile.metrics} isLose={isLose} consumed={consumed.kcal} />
+      <TargetCard metrics={profile.metrics} plan={plan} isLose={isLose} consumed={consumed.kcal} />
 
       <MacrosRow metrics={profile.metrics} consumed={consumed} />
 
       <TodayMeals meals={entries} date={today} />
+
+      {plan && <PlanCard plan={plan} meals={entries} unit={profile.weight_unit} />}
 
       <div className="mt-6 grid grid-cols-3 gap-3">
         <StatTile icon={Scale} label="IMC" value={profile.metrics.bmi} hint={BMI_LABEL[profile.metrics.bmi_category]} />
@@ -113,7 +120,7 @@ export function DashboardPage() {
         date={today}
       />
 
-      {isLose ? <WeightProgress profile={profile} /> : <MaintainCard />}
+      {isLose ? <WeightProgress profile={profile} projection={plan?.projection ?? null} /> : <MaintainCard />}
 
       <TodayActivity date={today} />
 
@@ -140,14 +147,18 @@ export function DashboardPage() {
 
 function TargetCard({
   metrics,
+  plan,
   isLose,
   consumed,
 }: {
   metrics: Metrics
+  plan?: Plan
   isLose: boolean
   consumed: number
 }) {
-  const target = metrics.daily_calorie_target
+  // El ejercicio registrado hoy amplía el objetivo (según el % elegido).
+  const target = plan?.target_with_exercise ?? metrics.daily_calorie_target
+  const credit = plan?.exercise.credit_kcal ?? 0
   const remaining = target - consumed
   const over = remaining < 0
   const pct = Math.min(Math.max((consumed / target) * 100, 0), 100)
@@ -167,7 +178,7 @@ function TargetCard({
 
         <div className="mt-3 flex items-baseline gap-2">
           <span className="display text-6xl font-semibold tabular-nums">
-            {Math.abs(Math.round(remaining)).toLocaleString('es-CO')}
+            {formatKcal(Math.abs(remaining))}
           </span>
           <span className="text-lg text-white/80">{over ? 'kcal de más' : 'kcal restantes'}</span>
         </div>
@@ -179,8 +190,9 @@ function TargetCard({
           />
         </div>
         <p className="mt-3 text-xs text-white/75">
-          Objetivo {target.toLocaleString('es-CO')} kcal · Consumido{' '}
-          {Math.round(consumed).toLocaleString('es-CO')} kcal
+          Objetivo {formatKcal(target)} kcal
+          {credit > 0 && ` (${formatKcal(target - credit)} + ${formatKcal(credit)} por ejercicio)`} · Consumido{' '}
+          {formatKcal(consumed)} kcal
         </p>
       </div>
     </section>
@@ -235,7 +247,7 @@ function StatTile({
   )
 }
 
-function WeightProgress({ profile }: { profile: Profile }) {
+function WeightProgress({ profile, projection }: { profile: Profile; projection: Projection | null }) {
   const unit = profile.weight_unit
   const current = round1(fromKg(Number(profile.current_weight_kg), unit))
   const target = round1(fromKg(Number(profile.target_weight_kg), unit))
@@ -251,7 +263,7 @@ function WeightProgress({ profile }: { profile: Profile }) {
       <div className="mt-4 flex items-center justify-between">
         <div>
           <p className="display text-3xl font-semibold tabular-nums text-ink">
-            {current}
+            {formatDecimal(current)}
             <span className="text-lg text-muted"> {unit}</span>
           </p>
           <p className="text-xs text-muted">Peso actual</p>
@@ -261,7 +273,7 @@ function WeightProgress({ profile }: { profile: Profile }) {
         </span>
         <div className="text-right">
           <p className="display text-3xl font-semibold tabular-nums text-brand-strong">
-            {target}
+            {formatDecimal(target)}
             <span className="text-lg text-muted"> {unit}</span>
           </p>
           <p className="text-xs text-muted">Meta</p>
@@ -274,12 +286,44 @@ function WeightProgress({ profile }: { profile: Profile }) {
             ¡Alcanzaste tu meta! Ahora toca sostenerla.
           </>
         ) : (
-          `Te faltan ${toGo} ${unit}. Vas bien, un paso a la vez.`
+          `Te faltan ${formatDecimal(toGo)} ${unit}. Vas bien, un paso a la vez.`
         )}
       </p>
+      {!achieved && projection && <ProjectionNote projection={projection} profile={profile} />}
     </Link>
   )
 }
+
+function ProjectionNote({ projection, profile }: { projection: Projection; profile: Profile }) {
+  const unit = profile.weight_unit
+  const pace = formatDecimal(round2(fromKg(Number(profile.weekly_pace_kg), unit)))
+
+  if (projection.status === 'sin_ritmo') {
+    return <p className="mt-2 text-sm text-muted">Elige un ritmo en Ajustes para ver una fecha estimada.</p>
+  }
+  if (projection.status !== 'ok' || !projection.eta) {
+    return (
+      <p className="mt-2 text-sm text-muted">
+        Con tu perfil actual no sale una fecha razonable. Revisa tu meta y tu ritmo en Ajustes.
+      </p>
+    )
+  }
+  return (
+    <div className="mt-3 border-t border-line pt-3 text-sm">
+      <p className="text-ink">
+        Fecha estimada: <strong className="font-semibold">{formatLongDate(projection.eta)}</strong>
+        <span className="text-muted"> · {projection.weeks} semanas</span>
+      </p>
+      <p className="mt-1 text-muted">
+        {projection.limited_by_floor
+          ? `Tu ritmo de ${pace} ${unit} por semana pediría comer menos que tu metabolismo basal, y Latido no baja de ahí. Por eso cuenta con unos ${formatDecimal(round2(fromKg(projection.first_week_loss_kg, unit)))} ${unit} por semana.`
+          : `Al ritmo de ${pace} ${unit} por semana. Es una estimación: el cuerpo no baja en línea recta.`}
+      </p>
+    </div>
+  )
+}
+
+const round2 = (n: number) => Math.round(n * 100) / 100
 
 function MaintainCard() {
   return (
